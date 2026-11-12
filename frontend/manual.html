@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Spotter – manual</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header><h1>Manual logging</h1><a href="index.html">Voice mode</a></header>
+  <main>
+    <!-- Baseline condition for the user study: keypad entry like Strong/Hevy. -->
+    <form id="manual">
+      <label>Exercise <select name="exercise"><!-- TODO: fill from dataset --></select></label>
+      <label>Sets <input name="sets" type="number" inputmode="numeric"></label>
+      <label>Reps <input name="reps" type="number" inputmode="numeric"></label>
+      <label>Weight <input name="weight" type="number" inputmode="decimal"></label>
+      <button type="submit">Save</button>
+    </form>
+  </main>
+  <!-- TODO: time from first tap to Save and POST to /api/sets with log_seconds -->
+</body>
+</html>
