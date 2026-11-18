@@ -1,4 +1,4 @@
-// Spotter phone client: Voice, Manual and You (individual plan).
+// Spotter phone/desktop client: Voice, Manual and You (individual plan).
 // Microphone needs HTTPS on a phone: use the Tailscale https://<pc>.ts.net address.
 "use strict";
 
@@ -6,25 +6,23 @@ const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
 const state = {
-  user: null,          // {id, name, unit}
+  user: null,
   users: [],
   exercises: [],
   health: null,
   view: "voice",
-  sessions: {},        // `${userId}:${mode}` -> {id, at}
+  sessions: {},   // `${userId}:${mode}` -> {id, at}
+  lastPlan: {},   // view -> plan shown in the side panel
+  newUnit: "kg",
 };
 
-const RPE_OPTIONS = [6, 7, 8, 9, 9.5, 10];
+const RPE_OPTIONS = [6, 7, 8, 8.5, 9, 9.5, 10];
 const RPE_HELP = {
-  6: "Easy, 4+ reps left", 7: "3 reps left", 8: "2 reps left",
+  6: "Easy, 4+ reps left", 7: "3 reps left", 8: "2 reps left", 8.5: "Hard, 1–2 reps left",
   9: "1 rep left", 9.5: "A grind, maybe 1 left", 10: "Nothing left",
 };
 const SESSION_GAP_MS = 3 * 60 * 60 * 1000; // a new workout after 3 hours
-
-const ICON = {
-  voice: '<svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"/></svg>',
-  manual: '<svg viewBox="0 0 24 24"><path d="M5 4h4v4H5zM10 4h4v4h-4zM15 4h4v4h-4zM5 10h4v4H5zM10 10h4v4h-4zM15 10h4v4h-4zM5 16h4v4H5zM10 16h4v4h-4zM15 16h4v4h-4z"/></svg>',
-};
+const CELLS = 28;
 
 // ---------- helpers ----------
 
@@ -49,50 +47,55 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } },
 };
 
-function esc(s) {
-  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-}
-
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const icon = (id) => `<svg class="icon"><use href="#i-${id}"/></svg>`;
 const fmtNum = (n) => (n == null ? "" : Number(n).toString());
 const unit = () => state.user?.unit || "kg";
 const fmtWeight = (w, u = unit()) => (w == null ? "BW" : `${fmtNum(w)} ${u}`);
 // Server times are UTC; SQLite may hand them back without a zone, so add one if missing.
 const toDate = (iso) => new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(iso) ? iso : `${iso}Z`);
+const hhmm = (iso) => toDate(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
 const exName = (id, fallback) => state.exercises.find((e) => e.id === id)?.name || fallback || "Unmatched";
+const initials = (name) => name.split(/[\s-]+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
 
-let toastTimer;
-function toast(msg, action) {
-  const el = $("#toast");
+function cells(filled, total = CELLS) {
+  const n = Math.max(0, Math.min(total, Math.round(filled)));
+  return `<span class="on">${"▮".repeat(n)}</span><span class="off">${"▮".repeat(total - n)}</span>`;
+}
+
+function notice(msg, action) {
+  const el = document.createElement("div");
+  el.className = "notice";
   el.innerHTML = `<span>${esc(msg)}</span>`;
   if (action) {
     const b = document.createElement("button");
+    b.className = "btn btn-secondary btn-sm";
     b.textContent = action.label;
-    b.onclick = () => { el.hidden = true; action.run(); };
+    b.onclick = () => { el.remove(); action.run(); };
     el.append(b);
   }
-  el.hidden = false;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (el.hidden = true), action ? 5000 : 2500);
+  $("#notices").append(el);
+  setTimeout(() => el.remove(), action ? 6000 : 2600);
 }
 
 // ---------- users ----------
 
-function renderUserChip() {
-  $("#user-name").textContent = state.user ? state.user.name : "Who's lifting?";
-  $("#user-avatar").textContent = state.user ? state.user.name.slice(0, 1).toUpperCase() : "?";
-  $$("[data-unit]").forEach((el) => (el.textContent = unit()));
-  $$('.stepper[data-step="2.5"]').forEach((el) => (el.dataset.step = unit() === "lb" ? "5" : "2.5"));
+function renderUser() {
+  $$("[data-user-name]").forEach((el) => (el.textContent = state.user ? state.user.name : "Who's lifting?"));
+  $$("[data-avatar]").forEach((el) => (el.textContent = state.user ? state.user.name.slice(0, 1).toUpperCase() : "?"));
+  $$("[data-unit]").forEach((el) => (el.textContent = `(${unit()})`));
+  $$("[data-weight]").forEach((el) => (el.dataset.step = unit() === "lb" ? "5" : "2.5"));
 }
 
 async function openUserSheet() {
   state.users = await api("/api/users");
   const list = $("#user-list");
-  list.innerHTML = state.users.length ? "" : '<p class="empty">No lifters yet. Add yourself below.</p>';
+  list.innerHTML = state.users.length ? "" : '<p class="side-empty">No lifters yet. Add yourself below.</p>';
   for (const u of state.users) {
     const b = document.createElement("button");
     b.type = "button";
     b.setAttribute("aria-current", String(u.id === state.user?.id));
-    b.innerHTML = `<span class="avatar">${esc(u.name.slice(0, 1).toUpperCase())}</span><span>${esc(u.name)}</span><span class="unit-tag">${esc(u.unit)}</span>`;
+    b.innerHTML = `<span class="lifter-mark">${esc(u.name.slice(0, 1).toUpperCase())}</span><span>${esc(u.name)}</span><span class="unit">${esc(u.unit)}</span>`;
     b.onclick = () => { selectUser(u); $("#user-sheet").close(); };
     list.append(b);
   }
@@ -102,19 +105,27 @@ async function openUserSheet() {
 
 function selectUser(u) {
   state.user = u;
+  state.lastPlan = {};
   store.set("spotter.user", u);
-  renderUserChip();
-  refreshCurrentView();
+  renderUser();
+  refresh();
 }
 
-$("#user-chip").addEventListener("click", openUserSheet);
+$$("[data-open-users]").forEach((b) => b.addEventListener("click", openUserSheet));
+$$("[data-unit-opt]").forEach((b) => b.addEventListener("click", () => {
+  state.newUnit = b.dataset.unitOpt;
+  $$("[data-unit-opt]").forEach((x) => {
+    x.classList.toggle("is-active", x === b);
+    x.setAttribute("aria-checked", String(x === b));
+  });
+}));
 $("#user-form").addEventListener("submit", async (e) => {
-  if (e.submitter?.value !== "add") return; // closing the dialog
+  if (e.submitter?.value === "close") { if (!state.user) e.preventDefault(); return; }
   e.preventDefault();
   const f = e.target.elements;
   const name = f.name.value.trim();
   if (!name) return f.name.focus();
-  const u = await api("/api/users", { json: { name, unit: f.unit.value } });
+  const u = await api("/api/users", { json: { name, unit: state.newUnit } });
   f.name.value = "";
   selectUser(u);
   $("#user-sheet").close();
@@ -142,63 +153,83 @@ async function sessionId(mode) {
 function fillExerciseSelect(select, selectedId, spoken) {
   select.innerHTML = "";
   if (!selectedId) {
-    const o = new Option(spoken ? `“${spoken}” – pick the lift` : "Pick a lift", "");
+    const o = new Option(spoken ? `“${spoken}” — pick the lift` : "Pick a lift", "");
     o.disabled = true; o.selected = true;
     select.append(o);
   }
   for (const e of state.exercises) select.append(new Option(e.name, e.id, false, e.id === selectedId));
 }
 
-function buildRpe(container) {
-  container.innerHTML = "";
-  const help = document.createElement("p");
-  help.className = "rpe-help";
-  for (const v of RPE_OPTIONS) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.setAttribute("role", "radio");
-    b.setAttribute("aria-checked", "false");
-    b.dataset.value = v;
-    b.textContent = v;
-    b.onclick = () => setRpe(container, container.dataset.value == v ? null : v);
-    container.append(b);
-  }
-  container.append(help);
+function buildRpe(seg) {
+  seg.innerHTML = RPE_OPTIONS.map((v) =>
+    `<button type="button" class="seg-control-btn" role="radio" aria-checked="false" data-value="${v}">${v}</button>`).join("");
+  $$("button", seg).forEach((b) => (b.onclick = () => setRpe(seg, seg.dataset.value == b.dataset.value ? null : b.dataset.value)));
 }
 
-function setRpe(container, v) {
-  container.dataset.value = v ?? "";
-  $$("button", container).forEach((b) => b.setAttribute("aria-checked", String(b.dataset.value == v)));
-  $(".rpe-help", container).textContent = v != null ? `RPE ${v}: ${RPE_HELP[v] || ""}` : "Optional: how hard was the last set?";
+function setRpe(seg, v) {
+  seg.dataset.value = v ?? "";
+  $$("button", seg).forEach((b) => {
+    const on = v != null && b.dataset.value == v;
+    b.classList.toggle("is-active", on);
+    b.setAttribute("aria-checked", String(on));
+  });
+  const help = $("[data-rpe-help]", seg.closest(".field"));
+  if (help) help.textContent = v != null ? [`RPE ${v}`, RPE_HELP[v]].filter(Boolean).join(" · ") : "Optional. How hard was the last set?";
 }
 
-const getRpe = (container) => (container.dataset.value ? Number(container.dataset.value) : null);
+const getRpe = (seg) => (seg.dataset.value ? Number(seg.dataset.value) : null);
 
-function planCard(p, { heading = "Next time" } = {}) {
+function planBlock(p, heading = "Next time") {
   const w = p.next_weight == null ? "bodyweight" : `${fmtNum(p.next_weight)} ${p.unit}`;
+  const last = p.last || {};
+  const lastW = last.weight == null ? "BW" : `${fmtNum(last.weight)} ${p.unit}`;
   return `
-    <article class="plan-card">
-      <span class="eyebrow">${esc(heading)} · ${esc(p.exercise_name || p.exercise_id)}</span>
+    <div class="plan">
+      <span class="eyebrow">${esc(heading)}</span>
+      <span class="plan-lift">${esc(p.exercise_name || p.exercise_id)}</span>
       <div class="plan-numbers">${p.next_sets} × ${p.next_reps} <small>@ ${esc(w)}</small></div>
       <p class="plan-why">${esc(p.explanation)}</p>
       <div class="plan-meta">
-        <span class="chip rule-${esc(p.rule)}">${esc(p.rule.replaceAll("_", " "))}</span>
-        <span class="chip">${p.explained_by === "llm" ? "explained by Qwen" : "template explanation"}</span>
+        <span class="tag">${esc(p.rule.replaceAll("_", " "))}</span>
+        <span class="tag">${p.explained_by === "llm" ? "qwen" : "template"}</span>
       </div>
-    </article>`;
+      <div class="plan-delta">
+        <span>Last</span><b>${last.sets ?? "–"} × ${last.reps ?? "–"} @ ${esc(lastW)}${last.rpe ? ` · RPE ${fmtNum(last.rpe)}` : ""}</b>
+        <span>Next</span><b>${p.next_sets} × ${p.next_reps} @ ${esc(w)}</b>
+      </div>
+    </div>`;
 }
 
-function entryRow(s) {
-  const rpe = s.rpe ? ` · RPE ${fmtNum(s.rpe)}` : "";
-  const time = toDate(s.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  const secs = s.log_seconds ? ` · ${Math.round(s.log_seconds)}s to log` : "";
+const HOW = {
+  voice: ["Hold the button.", "Say the lift, sets × reps and weight, e.g. “squats, four sets of five at 80”.",
+    "Add how it felt: easy, hard, a grind.", "Let go, check the card and save."],
+  manual: ["Pick the lift. It fills in from your plan.", "Adjust sets, reps and weight.", "Tap an effort if you want.", "Save set."],
+};
+
+// The side panel only shows a plan; when there is none it stays empty and the page uses one column.
+function renderSide(view) {
+  const side = $(`[data-view="${view}"] [data-side]`);
+  if (!side) return;
+  const p = state.lastPlan[view];
+  side.innerHTML = p ? planBlock(p) : "";
+}
+
+$$("[data-how]").forEach((b) => b.addEventListener("click", () => {
+  $("#how-steps").innerHTML = (HOW[state.view] || HOW.voice).map((s) => `<li>${esc(s)}</li>`).join("");
+  $("#how-sheet").showModal();
+}));
+
+function setRow(s) {
+  const bits = [hhmm(s.created_at)];
+  if (s.rpe) bits.push(`RPE ${fmtNum(s.rpe)}`);
+  if (s.log_seconds) bits.push(`${Math.round(s.log_seconds)}s to log`);
   return `
-    <div class="entry">
-      <span class="entry-icon ${esc(s.mode)}" title="${esc(s.mode)}">${ICON[s.mode] || ""}</span>
-      <div><div class="entry-name">${esc(exName(s.exercise_id, s.exercise_spoken))}</div>
-        <div class="entry-sub">${time}${rpe}${secs}</div></div>
-      <span class="entry-num">${s.sets}×${s.reps} · ${esc(fmtWeight(s.weight, s.unit))}</span>
-      <button class="entry-del" data-del="${s.id}" aria-label="Delete">×</button>
+    <div class="row">
+      <span class="tile-mark ${s.mode === "voice" ? "is-voice" : ""}" title="${esc(s.mode)}">${icon(s.mode === "voice" ? "mic" : "keys")}</span>
+      <div class="row-text"><span class="row-title">${esc(exName(s.exercise_id, s.exercise_spoken))}</span>
+        <span class="row-sub">${esc(bits.join(" · "))}</span></div>
+      <span class="row-end">${s.sets} × ${s.reps} · ${esc(fmtWeight(s.weight, s.unit))}</span>
+      <button class="btn btn-ghost btn-icon btn-sm row-del" data-del="${s.id}" aria-label="Delete set">${icon("x")}</button>
     </div>`;
 }
 
@@ -206,14 +237,14 @@ async function deleteSet(id) {
   const all = await api(`/api/users/${state.user.id}/sets?limit=500`);
   const s = all.find((x) => x.id === id);
   await api(`/api/sets/${id}`, { method: "DELETE" });
-  refreshCurrentView();
+  refresh();
   if (s) {
-    toast("Set deleted", {
+    notice("Set deleted", {
       label: "Undo",
       run: async () => {
         const { id: _id, created_at: _c, ...rest } = s;
         await api("/api/sets", { json: rest });
-        refreshCurrentView();
+        refresh();
       },
     });
   }
@@ -226,18 +257,16 @@ document.addEventListener("click", (e) => {
 
 async function renderToday(view) {
   const slot = $(`[data-view="${view}"] [data-today]`);
-  if (!state.user) { slot.innerHTML = ""; return; }
-  const sets = await api(`/api/users/${state.user.id}/sets?limit=50`);
+  const meta = $(`#${view}-meta`);
+  if (!state.user) { slot.innerHTML = ""; meta.textContent = ""; return; }
+  const sets = await api(`/api/users/${state.user.id}/sets?limit=60`);
   const today = new Date().toDateString();
   const todays = sets.filter((s) => toDate(s.created_at).toDateString() === today);
+  meta.textContent = todays.length ? `${todays.length} today` : "";
   slot.innerHTML = todays.length
-    ? `<h3>Today</h3>${todays.map(entryRow).join("")}`
+    ? `<div class="section-head"><span class="eyebrow">Today</span><span class="section-note mono">${todays.reduce((a, s) => a + s.sets, 0)} sets</span></div>
+       <div class="rows">${todays.map(setRow).join("")}</div>`
     : "";
-}
-
-function showPlan(view, plan) {
-  const slot = $(`[data-view="${view}"] [data-plan-slot]`);
-  slot.innerHTML = plan ? planCard(plan) : "";
 }
 
 async function saveSet(payload) {
@@ -246,33 +275,89 @@ async function saveSet(payload) {
   return plan;
 }
 
+// ---------- rail ----------
+
+async function renderRail() {
+  renderStatus();
+  const list = $("#rail-lifts");
+  if (!state.user) { list.innerHTML = '<p class="rail-empty">Pick a lifter.</p>'; $("#rail-count").textContent = "0"; return; }
+  const plans = await api(`/api/users/${state.user.id}/plan`);
+  $("#rail-count").textContent = plans.length;
+  list.innerHTML = plans.length
+    ? plans.map((p) => `
+        <div class="rail-lift" title="${esc(p.explanation)}">
+          <span class="tile-mark">${esc(initials(p.exercise_name || p.exercise_id))}</span>
+          <span class="rail-lift-text"><span class="rail-lift-title">${esc(p.exercise_name)}</span>
+          <span class="rail-lift-sub">next ${p.next_sets}×${p.next_reps} @ ${esc(fmtWeight(p.next_weight, p.unit))}</span></span>
+        </div>`).join("")
+    : '<p class="rail-empty">Lifts you log show up here.</p>';
+}
+
+async function renderStatus() {
+  try { state.health = await api("/api/health"); } catch { state.health = null; }
+  const h = state.health;
+  const rows = h
+    ? [
+      [h.stt.ok ? "is-ok" : "is-error", "Whisper", h.stt.ok ? "local" : "off"],
+      [h.llm.ok ? "is-ok" : "is-warn", "Qwen", h.llm.ok ? "local" : "rules"],
+    ]
+    : [["is-error", "Server", "offline"]];
+  $("#rail-status").innerHTML = rows.map(([c, a, b]) => `<div class="status-row"><span class="dot ${c}"></span><span>${a}</span><span>${b}</span></div>`).join("");
+}
+
 // ---------- VOICE ----------
 
 const voice = {
   btn: $("#record"),
   label: $("#record-label"),
   status: $("#voice-status"),
+  level: $("#level"),
   card: $("#confirm"),
-  recorder: null,
-  chunks: [],
-  stream: null,
-  pressedAt: 0,
-  startedAt: null,   // first press for this set (for log_seconds)
-  parsed: null,
-  timer: null,
-  wantStop: false,
+  recorder: null, chunks: [], stream: null, audio: null,
+  pressedAt: 0, startedAt: null, parsed: null, timer: null, raf: null, wantStop: false,
 };
 
 function setVoiceStatus(msg, isError = false) {
   voice.status.textContent = msg;
-  voice.status.classList.toggle("error", isError);
+  voice.status.classList.toggle("is-error", isError);
+}
+
+function showLevel(mode, value = 0) {
+  voice.level.classList.toggle("is-pulse", mode === "busy");
+  voice.level.innerHTML = mode === "off" ? "" : cells(value);
+}
+
+function startMeter(stream) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const an = ctx.createAnalyser();
+    an.fftSize = 512;
+    ctx.createMediaStreamSource(stream).connect(an);
+    const buf = new Uint8Array(an.fftSize);
+    voice.audio = ctx;
+    const tick = () => {
+      an.getByteTimeDomainData(buf);
+      let sum = 0;
+      for (const v of buf) sum += ((v - 128) / 128) ** 2;
+      const rms = Math.sqrt(sum / buf.length);
+      showLevel("live", Math.min(1, rms * 6) * CELLS);
+      voice.raf = requestAnimationFrame(tick);
+    };
+    tick();
+  } catch { showLevel("live", 0); }
+}
+
+function stopMeter() {
+  cancelAnimationFrame(voice.raf);
+  voice.audio?.close().catch(() => {});
+  voice.audio = null;
 }
 
 async function startRecording() {
   if (!requireUser()) return;
   if (voice.recorder?.state === "recording") return;
   if (!navigator.mediaDevices?.getUserMedia) {
-    setVoiceStatus("Mic needs HTTPS. Open the Tailscale https:// link, or type below.", true);
+    setVoiceStatus("The mic needs HTTPS. Open the Tailscale https:// link, or use Manual.", true);
     return;
   }
   voice.wantStop = false;
@@ -280,8 +365,8 @@ async function startRecording() {
   voice.startedAt ??= voice.pressedAt;
   try {
     voice.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-  } catch (err) {
-    setVoiceStatus("Microphone blocked. Allow it in the browser, or type below.", true);
+  } catch {
+    setVoiceStatus("Microphone blocked. Allow it in the browser, or use Manual.", true);
     return;
   }
   voice.chunks = [];
@@ -290,9 +375,15 @@ async function startRecording() {
   voice.recorder.onstop = onRecordingStopped;
   voice.recorder.start();
   voice.btn.classList.add("recording");
-  setVoiceStatus("Listening… let go when you're done");
+  setVoiceStatus("Listening. Let go when you're done.");
+  startMeter(voice.stream);
   const t0 = performance.now();
-  voice.timer = setInterval(() => (voice.label.textContent = `0:${String(Math.floor((performance.now() - t0) / 1000)).padStart(2, "0")}`), 250);
+  const tickLabel = () => {
+    const s = Math.floor((performance.now() - t0) / 1000);
+    voice.label.textContent = `Recording 0:${String(s).padStart(2, "0")}`;
+  };
+  tickLabel();
+  voice.timer = setInterval(tickLabel, 250);
   if (voice.wantStop) stopRecording(); // released while the permission prompt was up
 }
 
@@ -303,11 +394,12 @@ function stopRecording() {
 
 async function onRecordingStopped() {
   clearInterval(voice.timer);
-  voice.label.textContent = "Hold";
+  stopMeter();
   voice.btn.classList.remove("recording");
   voice.stream?.getTracks().forEach((t) => t.stop());
-  const held = performance.now() - voice.pressedAt;
-  if (held < 600) {
+  if (performance.now() - voice.pressedAt < 600) {
+    voice.label.textContent = "Hold to talk";
+    showLevel("off");
     setVoiceStatus("Hold the button while you talk.", true);
     return;
   }
@@ -316,13 +408,17 @@ async function onRecordingStopped() {
   const form = new FormData();
   form.append("file", new Blob(voice.chunks, { type }), `set.${ext}`);
   voice.btn.classList.add("busy");
-  setVoiceStatus("Transcribing and reading your set…");
+  voice.label.textContent = "Reading your set";
+  setVoiceStatus("Whisper is transcribing, then the set gets parsed.");
+  showLevel("busy", 0);
   try {
     showConfirm(await api("/api/log/audio", { method: "POST", body: form }));
   } catch (err) {
+    voice.label.textContent = "Hold to talk";
     setVoiceStatus(err.message, true);
   } finally {
     voice.btn.classList.remove("busy");
+    showLevel("off");
   }
 }
 
@@ -336,12 +432,11 @@ function showConfirm(result) {
   f.weight.value = e.weight ?? "";
   setRpe($("[data-rpe]", voice.card), e.rpe ?? null);
   $("#transcript").textContent = result.transcript;
-  const badge = $("#parser-badge");
-  badge.textContent = result.parser === "llm" ? "Read by Qwen" : "Read by rules (LLM offline)";
-  badge.classList.toggle("llm", result.parser === "llm");
+  const llm = result.parser === "llm";
+  $("#parser-badge").innerHTML = `<span class="dot ${llm ? "is-ok" : "is-warn"}"></span>${llm ? "Read by Qwen" : "Read by rules"}`;
   voice.card.hidden = false;
-  showPlan("voice", null);
-  setVoiceStatus(result.exercise_id ? "Looks right? Save it." : "Pick the lift, then save.");
+  voice.label.textContent = "Check the card";
+  setVoiceStatus(result.exercise_id ? "Fix anything that's wrong, then save." : "Pick the lift, then save.");
   voice.card.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
@@ -349,6 +444,7 @@ function resetVoice() {
   voice.card.hidden = true;
   voice.parsed = null;
   voice.startedAt = null;
+  voice.label.textContent = "Hold to talk";
 }
 
 voice.btn.addEventListener("pointerdown", (e) => { e.preventDefault(); voice.btn.setPointerCapture?.(e.pointerId); startRecording(); });
@@ -358,29 +454,15 @@ voice.btn.addEventListener("contextmenu", (e) => e.preventDefault());
 voice.btn.addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); startRecording(); } });
 voice.btn.addEventListener("keyup", (e) => { if (e.key === " " || e.key === "Enter") stopRecording(); });
 
-$("#type-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  if (!requireUser()) return;
-  const input = e.target.elements.text;
-  if (!input.value.trim()) return;
-  voice.startedAt ??= performance.now();
-  setVoiceStatus("Reading your set…");
-  try {
-    showConfirm(await api("/api/log/text", { json: { text: input.value } }));
-    input.value = "";
-  } catch (err) {
-    setVoiceStatus(err.message, true);
-  }
-});
-
-$("[data-discard]").addEventListener("click", () => { resetVoice(); setVoiceStatus("Discarded."); });
+$("[data-discard]").addEventListener("click", () => { resetVoice(); setVoiceStatus("Discarded. Hold to try again."); });
 
 voice.card.addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = voice.card.elements;
   const p = voice.parsed;
+  if (!f.exercise_id.value) { f.exercise_id.focus(); return; }
   const entry = {
-    exercise_id: f.exercise_id.value || null,
+    exercise_id: f.exercise_id.value,
     sets: Number(f.sets.value),
     reps: Number(f.reps.value),
     weight: f.weight.value === "" ? null : Number(f.weight.value),
@@ -397,8 +479,10 @@ voice.card.addEventListener("submit", async (e) => {
     });
     resetVoice();
     setVoiceStatus("Saved. Hold to log the next one.");
-    showPlan("voice", plan);
+    state.lastPlan.voice = plan;
+    renderSide("voice");
     renderToday("voice");
+    renderRail();
   } catch (err) {
     setVoiceStatus(err.message, true);
   }
@@ -407,9 +491,7 @@ voice.card.addEventListener("submit", async (e) => {
 // ---------- MANUAL ----------
 
 const manual = { form: $("#manual"), startedAt: null };
-
-function markManualStart() { manual.startedAt ??= performance.now(); }
-
+const markManualStart = () => { manual.startedAt ??= performance.now(); };
 manual.form.addEventListener("pointerdown", markManualStart, true);
 manual.form.addEventListener("focusin", markManualStart);
 
@@ -428,14 +510,18 @@ manual.form.elements.exercise_id.addEventListener("change", async (e) => {
     const p = await api(`/api/users/${state.user.id}/plan/${encodeURIComponent(e.target.value)}`);
     const f = manual.form.elements;
     f.sets.value = p.next_sets; f.reps.value = p.next_reps; f.weight.value = p.next_weight ?? 0;
-  } catch { /* first time on this lift */ }
+    state.lastPlan.manual = p;
+  } catch {
+    state.lastPlan.manual = null; // first time on this lift
+  }
+  renderSide("manual");
 });
 
 manual.form.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!requireUser()) return;
   const f = manual.form.elements;
-  if (!f.exercise_id.value) { toast("Pick a lift first"); return; }
+  if (!f.exercise_id.value) { notice("Pick a lift first"); f.exercise_id.focus(); return; }
   const weight = Number(f.weight.value);
   try {
     const plan = await saveSet({
@@ -447,11 +533,13 @@ manual.form.addEventListener("submit", async (e) => {
     });
     manual.startedAt = null;
     setRpe($("[data-rpe]", manual.form), null);
-    toast("Set saved");
-    showPlan("manual", plan);
+    notice("Set saved");
+    state.lastPlan.manual = plan;
+    renderSide("manual");
     renderToday("manual");
+    renderRail();
   } catch (err) {
-    toast(err.message);
+    notice(err.message);
   }
 });
 
@@ -460,56 +548,70 @@ manual.form.addEventListener("submit", async (e) => {
 function sparkline(points) {
   const ys = points.map((p) => p.weight ?? p.reps);
   if (ys.length < 2) return "";
-  const W = 120, H = 36, min = Math.min(...ys), max = Math.max(...ys), span = max - min || 1;
+  const W = 96, H = 28, min = Math.min(...ys), max = Math.max(...ys), span = max - min || 1;
   const xy = ys.map((y, i) => [(i / (ys.length - 1)) * W, H - ((y - min) / span) * (H - 6) - 3]);
   const d = xy.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join("");
   const [lx, ly] = xy[xy.length - 1];
-  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${d}"/><circle cx="${lx}" cy="${ly}" r="3"/></svg>`;
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${d}"/><circle cx="${lx}" cy="${ly}" r="2.5"/></svg>`;
 }
 
 async function renderYou() {
   renderSystem();
   if (!state.user) {
-    $("#you-title").textContent = "You";
-    $("#tiles").innerHTML = $("#plans").innerHTML = $("#progress").innerHTML = $("#compare").innerHTML = "";
+    $("#you-h").textContent = "You";
+    $("#you-meta").textContent = "";
+    $("#stats").innerHTML = $("#plans").innerHTML = $("#progress").innerHTML = $("#compare").innerHTML = "";
     $("#history").innerHTML = '<p class="empty">Pick who is lifting to see a plan.</p>';
     return;
   }
-  $("#you-title").textContent = state.user.name;
+  $("#you-h").textContent = state.user.name;
+  $("#you-meta").textContent = unit();
   const [stats, plans, sets] = await Promise.all([
     api(`/api/users/${state.user.id}/stats`),
     api(`/api/users/${state.user.id}/plan`),
     api(`/api/users/${state.user.id}/sets?limit=200`),
   ]);
 
-  $("#tiles").innerHTML = [
-    [stats.training_days, "training days"],
-    [stats.total_sets, "sets logged"],
-    [stats.volume >= 10000 ? `${(stats.volume / 1000).toFixed(1)}t` : stats.volume, `volume (${unit()})`],
-  ].map(([b, s]) => `<div class="tile"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
+  const vol = stats.volume >= 10000 ? `${(stats.volume / 1000).toFixed(1)}k` : stats.volume;
+  $("#stats").innerHTML = [
+    [stats.training_days, "Training days"], [stats.total_sets, "Sets logged"],
+    [plans.length, "Lifts"], [vol, `Volume (${unit()})`],
+  ].map(([b, s]) => `<div class="stat"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
 
   $("#plans").innerHTML = plans.length
-    ? plans.map((p) => planCard(p, { heading: "Next" })).join("")
+    ? plans.map((p, i) => `
+        <div class="row plan-row">
+          <span class="row-num">${String(i + 1).padStart(2, "0")}</span>
+          <div class="row-text"><span class="row-title">${esc(p.exercise_name)}</span>
+            <span class="row-sub why">${esc(p.explanation)}</span>
+            <span class="plan-meta" style="margin-top:8px"><span class="tag">${esc(p.rule.replaceAll("_", " "))}</span><span class="tag">${p.explained_by === "llm" ? "qwen" : "template"}</span></span></div>
+          <span class="row-end">${p.next_sets} × ${p.next_reps} · ${esc(fmtWeight(p.next_weight, p.unit))}</span>
+        </div>`).join("")
     : '<p class="empty">Log a lift and your next session shows up here.</p>';
 
   const prog = Object.entries(stats.progress);
   $("#progress").innerHTML = prog.length
     ? prog.map(([id, pts]) => {
       const last = pts[pts.length - 1];
-      return `<div class="card spark-row"><div><div class="entry-name">${esc(exName(id))}</div>
-        <div class="entry-sub">${pts.length} log${pts.length > 1 ? "s" : ""} · last ${last.sets}×${last.reps} @ ${esc(fmtWeight(last.weight))}</div></div>
-        ${sparkline(pts) || '<span class="entry-sub">log again to see a trend</span>'}</div>`;
+      return `<div class="row" style="grid-template-columns:auto minmax(0,1fr) auto">
+        <span class="tile-mark">${esc(initials(exName(id)))}</span>
+        <div class="row-text"><span class="row-title">${esc(exName(id))}</span>
+          <span class="row-sub mono">${pts.length} log${pts.length > 1 ? "s" : ""} · last ${last.sets}×${last.reps} @ ${esc(fmtWeight(last.weight))}</span></div>
+        ${sparkline(pts) || '<span class="row-sub">log again for a trend</span>'}</div>`;
     }).join("")
     : '<p class="empty">No lifts yet.</p>';
 
   const m = stats.by_mode;
-  const tile = (mode, label) => {
+  const maxT = Math.max(m.voice.avg_log_seconds || 0, m.manual.avg_log_seconds || 0, 1);
+  const bar = (mode, label) => {
     const x = m[mode];
-    const t = x.avg_log_seconds != null ? `${x.avg_log_seconds}<small>s</small>` : "–";
-    const ed = x.edited_rate != null && mode === "voice" ? ` · ${Math.round(x.edited_rate * 100)}% corrected` : "";
-    return `<div class="tile"><b>${t}</b><span>${label}: ${x.entries} entr${x.entries === 1 ? "y" : "ies"}, avg time to log${ed}</span></div>`;
+    const t = x.avg_log_seconds;
+    const extra = mode === "voice" && x.edited_rate != null ? ` · ${Math.round(x.edited_rate * 100)}% corrected` : "";
+    return `<div class="compare-row">
+      <div class="compare-top"><span>${label} <span class="section-note">${x.entries} entr${x.entries === 1 ? "y" : "ies"}${extra}</span></span><span>${t != null ? `${t}s` : "–"}</span></div>
+      <span class="pbar-ascii">${cells(t != null ? (t / maxT) * CELLS : 0)}</span></div>`;
   };
-  $("#compare").innerHTML = tile("voice", "Voice") + tile("manual", "Manual");
+  $("#compare").innerHTML = bar("voice", "Voice") + bar("manual", "Manual");
 
   const groups = {};
   for (const s of sets) {
@@ -517,33 +619,35 @@ async function renderYou() {
     (groups[d] ||= []).push(s);
   }
   $("#history").innerHTML = sets.length
-    ? Object.entries(groups).map(([d, xs]) => `<h3>${esc(d)}</h3>${xs.map(entryRow).join("")}`).join("")
+    ? Object.entries(groups).map(([d, xs]) => `<div class="day">${esc(d)}</div>${xs.map(setRow).join("")}`).join("")
     : '<p class="empty">Nothing logged yet.</p>';
 }
 
-async function renderSystem() {
-  try { state.health = await api("/api/health"); } catch { state.health = null; }
+function renderSystem() {
   const h = state.health;
   $("#system").innerHTML = h ? `
-    <div class="sys-row"><span><span class="dot ${h.stt.ok ? "ok" : ""}"></span>Speech-to-text</span><span>Whisper ${esc(h.stt.model)} (${esc(h.stt.backend)})</span></div>
-    <div class="sys-row"><span><span class="dot ${h.llm.ok ? "ok" : ""}"></span>Language model</span><span>${h.llm.ok ? esc(h.llm.model) : "offline: rules parser + template explanations"}</span></div>
-    <div class="sys-row"><span><span class="dot ok"></span>Exercises</span><span>${h.exercises} core lifts</span></div>
-    <div class="sys-row"><span>Runs on</span><span>${esc(location.host)}</span></div>` : '<p class="empty">Server unreachable</p>';
+    <div class="status-row"><span class="dot ${h.stt.ok ? "is-ok" : "is-error"}"></span><span>Speech to text</span><span>whisper ${esc(h.stt.model)}</span></div>
+    <div class="status-row"><span class="dot ${h.llm.ok ? "is-ok" : "is-warn"}"></span><span>Language model</span><span>${h.llm.ok ? esc(h.llm.model) : "offline · rules + templates"}</span></div>
+    <div class="status-row"><span class="dot is-ok"></span><span>Exercises</span><span>${h.exercises} core lifts</span></div>
+    <div class="status-row"><span class="dot is-ok"></span><span>Host</span><span>${esc(location.host)}</span></div>`
+    : '<div class="status-row"><span class="dot is-error"></span><span>Server unreachable</span><span></span></div>';
 }
 
 // ---------- routing ----------
 
-function refreshCurrentView() {
-  if (state.view === "you") renderYou().catch((e) => toast(e.message));
-  else renderToday(state.view).catch(() => {});
+function refresh() {
+  renderRail().catch(() => {});
+  if (state.view === "you") renderYou().catch((e) => notice(e.message));
+  else { renderToday(state.view).catch(() => {}); renderSide(state.view); }
 }
 
 function route() {
   const v = (location.hash || "#voice").slice(1);
   state.view = ["voice", "manual", "you"].includes(v) ? v : "voice";
-  $$(".view").forEach((s) => (s.hidden = s.dataset.view !== state.view));
-  $$(".tabbar a").forEach((a) => a.setAttribute("aria-current", a.dataset.tab === state.view ? "page" : "false"));
-  refreshCurrentView();
+  $$(".page").forEach((s) => (s.hidden = s.dataset.view !== state.view));
+  $$("[data-tab]").forEach((a) => a.setAttribute("aria-current", a.dataset.tab === state.view ? "page" : "false"));
+  $(".main").scrollTop = 0;
+  refresh();
 }
 window.addEventListener("hashchange", route);
 
@@ -554,11 +658,10 @@ window.addEventListener("hashchange", route);
   try {
     state.exercises = await api("/api/exercises");
   } catch {
-    toast("Can't reach the Spotter server");
+    notice("Can't reach the Spotter server");
   }
-  fillExerciseSelect($("#manual").elements.exercise_id, null);
-  $$("[data-rpe]").forEach(buildRpe);
-  $$("[data-rpe]").forEach((c) => setRpe(c, null));
+  fillExerciseSelect(manual.form.elements.exercise_id, null);
+  $$("[data-rpe]").forEach((seg) => { buildRpe(seg); setRpe(seg, null); });
 
   const saved = store.get("spotter.user");
   if (saved) {
@@ -567,10 +670,8 @@ window.addEventListener("hashchange", route);
       state.user = users.find((u) => u.id === saved.id) || null;
     } catch { state.user = null; }
   }
-  renderUserChip();
+  renderUser();
   route();
   if (!state.user) openUserSheet();
-
-  // Tell the lifter early if voice won't work here (needs HTTPS or localhost).
-  if (!window.isSecureContext) setVoiceStatus("Voice needs the https:// Tailscale link. You can still type below.", true);
+  if (!window.isSecureContext) setVoiceStatus("Voice needs the https:// Tailscale link. Manual works here.", true);
 })();
