@@ -2,28 +2,168 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#172036">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Spotter</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header><h1>Spotter</h1><a href="manual.html">Manual mode</a></header>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"></span>
+      <span class="wordmark">Spotter</span>
+    </div>
+    <button class="user-chip" id="user-chip" type="button" aria-haspopup="dialog">
+      <span class="avatar" id="user-avatar">?</span><span id="user-name">Who's lifting?</span>
+    </button>
+  </header>
+
   <main>
-    <button id="record">Hold to record</button>
-    <p id="status">Say e.g. "squats, four sets of five at 80, last one was a grind"</p>
+    <!-- ================= VOICE ================= -->
+    <section class="view" id="view-voice" data-view="voice">
+      <div class="voice-hero">
+        <p class="eyebrow">Voice log</p>
+        <h1 class="hero-title">Hold and say your set</h1>
+        <p class="hint">“Squats, four sets of five at 80, last one was a grind”</p>
 
-    <form id="card" hidden>
-      <label>Exercise <input name="exercise"></label>
-      <label>Sets <input name="sets" type="number"></label>
-      <label>Reps <input name="reps" type="number"></label>
-      <label>Weight <input name="weight" type="number" step="0.5"></label>
-      <label>RPE <input name="rpe" type="number" step="0.5"></label>
-      <p id="transcript"></p>
-      <button type="submit">Save</button>
-    </form>
+        <button id="record" class="record" type="button" aria-label="Hold to record">
+          <span class="ring"></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"/></svg>
+          <span class="record-label" id="record-label">Hold</span>
+        </button>
+        <p class="status" id="voice-status" role="status" aria-live="polite"></p>
 
-    <section id="plan" hidden></section>
+        <form class="type-instead" id="type-form" autocomplete="off">
+          <input name="text" placeholder="…or type it: bench 3x8 at 60" aria-label="Type a set">
+          <button type="submit" class="btn ghost">Parse</button>
+        </form>
+      </div>
+
+      <form class="card confirm" id="confirm" hidden>
+        <div class="card-head">
+          <span class="eyebrow">Check and save</span>
+          <span class="badge" id="parser-badge"></span>
+        </div>
+        <p class="transcript" id="transcript"></p>
+        <div class="fields">
+          <label class="field wide">Exercise
+            <select name="exercise_id" required></select>
+          </label>
+          <label class="field">Sets <input name="sets" type="number" inputmode="numeric" min="1" max="20" required></label>
+          <label class="field">Reps <input name="reps" type="number" inputmode="numeric" min="1" max="100" required></label>
+          <label class="field">Weight
+            <span class="with-unit"><input name="weight" type="number" inputmode="decimal" step="0.5" min="0" placeholder="BW"><span class="unit" data-unit></span></span>
+          </label>
+        </div>
+        <div class="rpe" role="radiogroup" aria-label="Effort (RPE)" data-rpe></div>
+        <div class="actions">
+          <button type="button" class="btn ghost" data-discard>Discard</button>
+          <button type="submit" class="btn primary">Save set</button>
+        </div>
+      </form>
+
+      <div class="plan-slot" data-plan-slot></div>
+      <div class="today" data-today></div>
+    </section>
+
+    <!-- ================= MANUAL ================= -->
+    <section class="view" id="view-manual" data-view="manual" hidden>
+      <p class="eyebrow">Manual log</p>
+      <h1 class="hero-title">Tap in your set</h1>
+
+      <form class="card manual" id="manual" autocomplete="off">
+        <label class="field wide">Exercise
+          <select name="exercise_id" required></select>
+        </label>
+        <div class="stepper-row">
+          <div class="stepper" data-step="1" data-min="1" data-max="20">
+            <span class="stepper-label">Sets</span>
+            <button type="button" data-dec aria-label="Fewer sets">−</button>
+            <input name="sets" type="number" inputmode="numeric" value="3" min="1" max="20">
+            <button type="button" data-inc aria-label="More sets">+</button>
+          </div>
+          <div class="stepper" data-step="1" data-min="1" data-max="100">
+            <span class="stepper-label">Reps</span>
+            <button type="button" data-dec aria-label="Fewer reps">−</button>
+            <input name="reps" type="number" inputmode="numeric" value="5" min="1" max="100">
+            <button type="button" data-inc aria-label="More reps">+</button>
+          </div>
+          <div class="stepper" data-step="2.5" data-min="0" data-max="1000">
+            <span class="stepper-label">Weight <span class="unit" data-unit></span></span>
+            <button type="button" data-dec aria-label="Less weight">−</button>
+            <input name="weight" type="number" inputmode="decimal" step="0.5" min="0" value="20">
+            <button type="button" data-inc aria-label="More weight">+</button>
+          </div>
+        </div>
+        <div class="rpe" role="radiogroup" aria-label="Effort (RPE)" data-rpe></div>
+        <div class="actions">
+          <button type="submit" class="btn primary block">Save set</button>
+        </div>
+      </form>
+
+      <div class="plan-slot" data-plan-slot></div>
+      <div class="today" data-today></div>
+    </section>
+
+    <!-- ================= YOU (individual plan) ================= -->
+    <section class="view" id="view-you" data-view="you" hidden>
+      <p class="eyebrow">Your plan</p>
+      <h1 class="hero-title" id="you-title">You</h1>
+
+      <div class="tiles" id="tiles"></div>
+
+      <h2 class="section-title">Next session</h2>
+      <p class="section-sub">Rules pick the numbers. The model explains why.</p>
+      <div class="plans" id="plans"></div>
+
+      <h2 class="section-title">Progress</h2>
+      <div class="progress" id="progress"></div>
+
+      <h2 class="section-title">Voice vs manual</h2>
+      <div class="compare" id="compare"></div>
+
+      <h2 class="section-title">History</h2>
+      <div class="history" id="history"></div>
+
+      <h2 class="section-title">System</h2>
+      <div class="card system" id="system"></div>
+    </section>
   </main>
+
+  <nav class="tabbar" aria-label="Modes">
+    <a href="#voice" data-tab="voice">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"/></svg>
+      Voice</a>
+    <a href="#manual" data-tab="manual">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4v4H5zM10 4h4v4h-4zM15 4h4v4h-4zM5 10h4v4H5zM10 10h4v4h-4zM15 10h4v4h-4zM5 16h4v4H5zM10 16h4v4h-4zM15 16h4v4h-4z"/></svg>
+      Manual</a>
+    <a href="#you" data-tab="you">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5Z"/></svg>
+      You</a>
+  </nav>
+
+  <dialog id="user-sheet" class="sheet">
+    <form method="dialog" class="sheet-body" id="user-form" autocomplete="off">
+      <h2>Who's lifting?</h2>
+      <p class="section-sub">Each person gets their own log and plan. Study participants: use your code, e.g. P03.</p>
+      <div class="user-list" id="user-list"></div>
+      <div class="new-user">
+        <input name="name" placeholder="New name" aria-label="New lifter name" maxlength="40">
+        <select name="unit" aria-label="Unit"><option>kg</option><option>lb</option></select>
+        <button class="btn primary" value="add">Add</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
   <script src="app.js"></script>
 </body>
 </html>

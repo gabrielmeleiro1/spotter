@@ -1,0 +1,9 @@
+{
+  "name": "Spotter",
+  "short_name": "Spotter",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#172036",
+  "theme_color": "#172036",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
