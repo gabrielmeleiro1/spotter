@@ -5,7 +5,11 @@ pydantic>=2
 pydantic-settings
 sqlmodel
 faster-whisper
+av<16  # faster-whisper 1.2 passes an argument newer PyAV removed
 httpx
 rapidfuzz
 jiwer
 pytest
+# CUDA libraries for faster-whisper on Windows/Linux GPUs (macOS runs Whisper on CPU)
+nvidia-cublas-cu12; sys_platform != "darwin"
+nvidia-cudnn-cu12==9.*; sys_platform != "darwin"

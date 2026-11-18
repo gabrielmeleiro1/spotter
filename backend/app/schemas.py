@@ -4,10 +4,10 @@ from pydantic import BaseModel, Field
 
 class SetEntry(BaseModel):
     exercise: str = Field(description="Exercise as spoken, e.g. 'squat'")
-    sets: int = Field(ge=1, le=20)
+    sets: int = Field(default=1, ge=1, le=20, description="Number of sets; 1 if not said")
     reps: int = Field(ge=1, le=100)
-    weight: float | None = Field(default=None, description="Load; None for bodyweight")
-    unit: str = "kg"
+    weight: float | None = Field(default=None, description="Load; null for bodyweight")
+    unit: str = Field(default="kg", description="'kg' or 'lb'")
     rpe: float | None = Field(default=None, ge=1, le=10, description="Effort 1-10 if stated or implied")
     notes: str | None = Field(default=None, description="e.g. 'last set was a grind'")
 
@@ -16,13 +16,53 @@ class LogResult(BaseModel):
     transcript: str
     entry: SetEntry
     exercise_id: str | None = None
+    exercise_name: str | None = None
     confidence: float | None = None
+    parser: str = "llm"  # llm | rules
+    timings: dict[str, float] = {}
+
+
+class TextIn(BaseModel):
+    text: str
+
+
+class UserIn(BaseModel):
+    name: str
+    unit: str = "kg"
+
+
+class SessionIn(BaseModel):
+    user_id: int
+    mode: str = "voice"
+
+
+class SetIn(BaseModel):
+    """What the phone sends after the user confirms (or edits) the card."""
+    user_id: int
+    session_id: int | None = None
+    mode: str = "voice"
+    exercise_id: str | None = None
+    exercise_spoken: str
+    sets: int = Field(ge=1, le=20)
+    reps: int = Field(ge=1, le=100)
+    weight: float | None = None
+    unit: str = "kg"
+    rpe: float | None = Field(default=None, ge=1, le=10)
+    notes: str | None = None
+    transcript: str | None = None
+    parser: str | None = None
+    edited_by_user: bool = False
+    log_seconds: float | None = None
 
 
 class PlanSuggestion(BaseModel):
     exercise_id: str
+    exercise_name: str | None = None
     next_sets: int
     next_reps: int
     next_weight: float | None
+    unit: str = "kg"
     rule: str  # which rule fired, e.g. "hold_after_grind"
-    explanation: str = ""  # filled by the LLM explainer
+    explanation: str = ""  # filled by the LLM explainer (or a template if the LLM is off)
+    explained_by: str = "template"  # llm | template
+    last: dict | None = None  # the session the plan is based on

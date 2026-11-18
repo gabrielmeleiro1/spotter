@@ -1,0 +1,302 @@
+[
+  {
+    "id": "Barbell_Squat",
+    "name": "Back squat",
+    "dataset_name": "Barbell Squat",
+    "aliases": [
+      "squat",
+      "squats",
+      "back squat",
+      "barbell squat"
+    ],
+    "equipment": "barbell",
+    "primary_muscles": [
+      "quadriceps"
+    ],
+    "secondary_muscles": [
+      "calves",
+      "glutes",
+      "hamstrings",
+      "lower back"
+    ],
+    "level": "beginner",
+    "bodyweight": false
+  },
+  {
+    "id": "Front_Barbell_Squat",
+    "name": "Front squat",
+    "dataset_name": "Front Barbell Squat",
+    "aliases": [
+      "front squat",
+      "front squats"
+    ],
+    "equipment": "barbell",
+    "primary_muscles": [
+      "quadriceps"
+    ],
+    "secondary_muscles": [
+      "calves",
+      "glutes",
+      "hamstrings"
+    ],
+    "level": "expert",
+    "bodyweight": false
+  },
+  {
+    "id": "Barbell_Bench_Press_-_Medium_Grip",
+    "name": "Bench press",
+    "dataset_name": "Barbell Bench Press - Medium Grip",
+    "aliases": [
+      "bench",
+      "bench press",
+      "flat bench",
+      "barbell bench"
+    ],
+    "equipment": "barbell",
+    "primary_muscles": [
+      "chest"
+    ],
+    "secondary_muscles": [
+      "shoulders",
+      "triceps"
+    ],
+    "level": "beginner",
+    "bodyweight": false
+  },
+  {
+    "id": "Barbell_Incline_Bench_Press_-_Medium_Grip",
+    "name": "Incline bench press",
+    "dataset_name": "Barbell Incline Bench Press - Medium Grip",
+    "aliases": [
+      "incline bench",
+      "incline press",
+      "incline"
+    ],
+    "equipment": "barbell",
+    "primary_muscles": [
+      "chest"
+    ],
+    "secondary_muscles": [
+      "shoulders",
+      "triceps"
+    ],
+    "level": "beginner",
+    "bodyweight": false
+  },
+  {
+    "id": "Barbell_Deadlift",
+    "name": "Deadlift",
+    "dataset_name": "Barbell Deadlift",
+    "aliases": [
+      "deadlift",
+      "deadlifts",
+      "conventional deadlift",
+      "deads"
+    ],
+    "equipment": "barbell",
+    "primary_muscles": [
+      "lower back"
+    ],
+    "secondary_muscles": [
+      "calves",
+      "forearms",
+      "glutes",
+      "hamstrings",
+      "lats",
+      "middle back",
+      "quadriceps",
+      "traps"
+    ],
+    "level": "intermediate",
+    "bodyweight": false
+  },
+  {
+    "id": "Romanian_Deadlift",
+    "name": "Romanian deadlift",
+    "dataset_name": "Romanian Deadlift",
+    "aliases": [
+      "rdl",
+      "rdls",
+      "romanian deadlift",
+      "romanian deadlifts"
+    ],
+    "equipment": "barbell",
+    "primary_muscles": [
+      "hamstrings"
+    ],
+    "secondary_muscles": [
+      "calves",
+      "glutes",
+      "lower back"
+    ],
+    "level": "intermediate",
+    "bodyweight": false
+  },
+  {
+    "id": "Standing_Military_Press",
+    "name": "Overhead press",
+    "dataset_name": "Standing Military Press",
+    "aliases": [
+      "ohp",
+      "overhead press",
+      "military press",
+      "shoulder press",
+      "press"
+    ],
+    "equipment": "barbell",
+    "primary_muscles": [
+      "shoulders"
+    ],
+    "secondary_muscles": [
+      "triceps"
+    ],
+    "level": "beginner",
+    "bodyweight": false
+  },
+  {
+    "id": "Bent_Over_Barbell_Row",
+    "name": "Barbell row",
+    "dataset_name": "Bent Over Barbell Row",
+    "aliases": [
+      "row",
+      "rows",
+      "barbell row",
+      "bent over row",
+      "bent over rows"
+    ],
+    "equipment": "barbell",
+    "primary_muscles": [
+      "middle back"
+    ],
+    "secondary_muscles": [
+      "biceps",
+      "lats",
+      "shoulders"
+    ],
+    "level": "beginner",
+    "bodyweight": false
+  },
+  {
+    "id": "Pullups",
+    "name": "Pull-up",
+    "dataset_name": "Pullups",
+    "aliases": [
+      "pull up",
+      "pull ups",
+      "pullups",
+      "pull-ups",
+      "chin up",
+      "chin ups"
+    ],
+    "equipment": "body only",
+    "primary_muscles": [
+      "lats"
+    ],
+    "secondary_muscles": [
+      "biceps",
+      "middle back"
+    ],
+    "level": "beginner",
+    "bodyweight": true
+  },
+  {
+    "id": "Dips_-_Triceps_Version",
+    "name": "Dip",
+    "dataset_name": "Dips - Triceps Version",
+    "aliases": [
+      "dip",
+      "dips"
+    ],
+    "equipment": "body only",
+    "primary_muscles": [
+      "triceps"
+    ],
+    "secondary_muscles": [
+      "chest",
+      "shoulders"
+    ],
+    "level": "beginner",
+    "bodyweight": true
+  },
+  {
+    "id": "Wide-Grip_Lat_Pulldown",
+    "name": "Lat pulldown",
+    "dataset_name": "Wide-Grip Lat Pulldown",
+    "aliases": [
+      "lat pulldown",
+      "pulldown",
+      "pulldowns",
+      "lat pull down"
+    ],
+    "equipment": "cable",
+    "primary_muscles": [
+      "lats"
+    ],
+    "secondary_muscles": [
+      "biceps",
+      "middle back",
+      "shoulders"
+    ],
+    "level": "beginner",
+    "bodyweight": false
+  },
+  {
+    "id": "Leg_Press",
+    "name": "Leg press",
+    "dataset_name": "Leg Press",
+    "aliases": [
+      "leg press"
+    ],
+    "equipment": "machine",
+    "primary_muscles": [
+      "quadriceps"
+    ],
+    "secondary_muscles": [
+      "calves",
+      "glutes",
+      "hamstrings"
+    ],
+    "level": "beginner",
+    "bodyweight": false
+  },
+  {
+    "id": "Barbell_Hip_Thrust",
+    "name": "Hip thrust",
+    "dataset_name": "Barbell Hip Thrust",
+    "aliases": [
+      "hip thrust",
+      "hip thrusts"
+    ],
+    "equipment": "barbell",
+    "primary_muscles": [
+      "glutes"
+    ],
+    "secondary_muscles": [
+      "calves",
+      "hamstrings"
+    ],
+    "level": "intermediate",
+    "bodyweight": false
+  },
+  {
+    "id": "Barbell_Curl",
+    "name": "Barbell curl",
+    "dataset_name": "Barbell Curl",
+    "aliases": [
+      "curl",
+      "curls",
+      "bicep curl",
+      "biceps curl",
+      "barbell curl"
+    ],
+    "equipment": "barbell",
+    "primary_muscles": [
+      "biceps"
+    ],
+    "secondary_muscles": [
+      "forearms"
+    ],
+    "level": "beginner",
+    "bodyweight": false
+  }
+]

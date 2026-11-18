@@ -1,35 +1,56 @@
-"""Map a spoken exercise name to an exercise id from the open dataset."""
+"""Map a spoken exercise name to an exercise id from the open dataset (data/exercises/exercises.json)."""
 import json
 from functools import lru_cache
-from pathlib import Path
 
 from rapidfuzz import fuzz, process
 
-DATA = Path("data/exercises/exercises.json")
+from ..config import ROOT
 
-# Common gym slang -> canonical name.
-ALIASES = {
-    "bench": "barbell bench press",
-    "flat bench": "barbell bench press",
-    "squats": "barbell squat",
-    "ohp": "overhead press",
-    "rdl": "romanian deadlift",
-}
+DATA = ROOT / "data" / "exercises" / "exercises.json"
 
 
 @lru_cache
-def _exercises() -> dict[str, str]:
-    """name -> id. TODO: adapt to the chosen dataset's format."""
+def exercises() -> list[dict]:
     if not DATA.exists():
-        return {}
-    items = json.loads(DATA.read_text())
-    return {e["name"].lower(): e["id"] for e in items}
+        return []
+    return json.loads(DATA.read_text(encoding="utf-8"))
+
+
+@lru_cache
+def by_id() -> dict[str, dict]:
+    return {e["id"]: e for e in exercises()}
+
+
+@lru_cache
+def _names() -> dict[str, str]:
+    """Every spoken form (display name, dataset name, aliases) -> exercise id."""
+    out: dict[str, str] = {}
+    for e in exercises():
+        for n in [e["name"], e.get("dataset_name", ""), *e.get("aliases", [])]:
+            if n:
+                out[n.lower()] = e["id"]
+    return out
+
+
+def name_of(exercise_id: str | None) -> str | None:
+    e = by_id().get(exercise_id or "")
+    return e["name"] if e else None
 
 
 def match(spoken: str, min_score: int = 75) -> tuple[str | None, float]:
-    name = ALIASES.get(spoken.lower().strip(), spoken.lower())
-    choices = _exercises()
-    if not choices:
+    """Return (exercise_id, confidence 0-1). Exact alias first, then fuzzy."""
+    names = _names()
+    key = (spoken or "").lower().strip()
+    if not names or not key:
         return None, 0.0
-    best, score, _ = process.extractOne(name, choices.keys(), scorer=fuzz.WRatio)
-    return (choices[best], score / 100) if score >= min_score else (None, score / 100)
+    if key in names:
+        return names[key], 1.0
+    best, score, _ = process.extractOne(key, names.keys(), scorer=fuzz.WRatio)
+    return (names[best], score / 100) if score >= min_score else (None, score / 100)
+
+
+def find_in_text(text: str) -> str | None:
+    """Longest alias that appears in a free-text transcript (used by the rules parser)."""
+    t = f" {text.lower()} "
+    hits = [n for n in _names() if f" {n} " in t or f" {n}," in t or f" {n}." in t]
+    return max(hits, key=len) if hits else None
