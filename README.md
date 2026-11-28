@@ -4,28 +4,30 @@ Voice-first workout logger that adapts your next session and explains why.
 Generative AI course project (4036GENAIY, 2026–27).
 
 ## How it works
-Phone browser records a set → **Whisper** (speech-to-text, local GPU) → **Qwen3.5-2B** (transcript → JSON)
+Phone browser records a set → **Whisper** (`large-v3-turbo`, local GPU) → **Qwen3.5-2B** (transcript → JSON)
 → exercise matching against an open dataset + SQLite log → **rules planner** (safe next weight)
 → **Qwen3.5-2B** (explains the change in plain words).
 
-The rules decide every number; the LLM only reads the set and explains the plan. If the LLM is not
-running, a regex parser and template explanations take over, so the app still works (and the regex
-parser doubles as the baseline in the extraction evaluation).
+The rules decide every number; the LLM only reads the set and explains the plan. Effort (RPE) is decided by
+rules too: a spoken RPE number wins, then an explicit word list (`"tough"` = 8.5, `"easy"` = 6.5), and the
+LLM's own guess only when neither appears (`backend/app/llm/effort.py`, chosen on the dev split). If Ollama
+is not running, a regex parser and template explanations take over automatically (and the regex parser doubles
+as the baseline in the extraction evaluation).
 
 The app has three tabs:
 
 | Tab | What it is for |
 | --- | --- |
-| **Voice** | Hold the button, say the set, check the card, save. Can also type a sentence. |
-| **Manual** | Keypad/stepper logging like Strong or Hevy: the baseline for the user study. |
+| **Voice** | Hold the button, say the set, check the card, save. |
+| **Manual** | Keypad/stepper logging like Strong or Hevy. |
 | **You** | The individual view: next-session plan for every lift with a reason, progress, voice-vs-manual timing, history. |
 
-Each lifter (or study participant code, e.g. `P03`) has their own log and plan.
+Each lifter has their own log and plan.
 
 ## Requirements
 - Python 3.11+ (developed with 3.12)
 - NVIDIA GPU recommended (developed on an RTX 4060 Ti, 8 GB); Whisper falls back to CPU
-- [Ollama](https://ollama.com) for the LLM (optional: without it the rules parser is used)
+- [Ollama](https://ollama.com) with `qwen3.5:2b` (optional: without it, regex + templates are used)
 - [Tailscale](https://tailscale.com) to reach the server from a phone over HTTPS (the mic needs HTTPS)
 
 ## Setup (once)
@@ -33,12 +35,11 @@ Windows (PowerShell):
 ```powershell
 uv venv --python 3.12 $HOME\.venvs\spotter
 uv pip install --python $HOME\.venvs\spotter\Scripts\python.exe -r requirements.txt
-copy .env.example .env
 ollama pull qwen3.5:2b
 & $HOME\.venvs\spotter\Scripts\python.exe scripts\download_models.py
 ```
-macOS/Linux: the same with `~/.venvs/spotter/bin/python`. The venv lives outside the repo on purpose
-(the repo sits in Google Drive, which should not sync thousands of package files).
+macOS/Linux: the same with `~/.venvs/spotter/bin/python`. Paths and model settings are hardcoded in
+`backend/app/config.py`.
 
 `data/exercises/exercises.json` is committed. To rebuild it from the open dataset:
 `python scripts/seed_exercises.py`.
@@ -48,18 +49,19 @@ macOS/Linux: the same with `~/.venvs/spotter/bin/python`. The venv lives outside
 powershell -ExecutionPolicy Bypass -File scripts\start.ps1
 ```
 (`scripts/start.sh` on macOS/Linux.) The script starts Ollama if needed, runs
-`tailscale serve --bg --https=443 8000`, prints the phone link and starts the server on
-`127.0.0.1:8000`. Tailscale serve keeps the app private to our tailnet; nothing is exposed to the internet.
+`tailscale serve --bg --https=443 8000`, prints the phone link and starts the server on `127.0.0.1:8000`.
+Tailscale Serve keeps the app private to our tailnet; nothing is exposed to the internet.
 
 - On the PC: http://localhost:8000
 - On a phone: install Tailscale, sign in to the same tailnet, open `https://<pc-name>.<tailnet>.ts.net`
-  (the start script prints it). Add it to the home screen for a full-screen app.
 - Stop sharing: `tailscale serve --https=443 off`
 
-The first voice log after start-up can take a few seconds while Whisper loads onto the GPU.
+The first voice log after start-up takes a few seconds while Whisper loads onto the GPU, and the first LLM
+call up to ~40 s while Qwen loads. After that a spoken set takes about 1 s (Whisper ≈ 0.5 s, Qwen ≈ 0.7 s on
+the RTX 4060 Ti; both together use about 5 of the 8 GB).
 
 ## How to use
-1. Open the app and pick who is lifting (or add a name / participant code and kg or lb).
+1. Open the app and pick who is lifting (or add a name and kg or lb).
 2. **Voice**: hold the orange button and say e.g. *"squats, four sets of five at 80, the last one was a grind"*.
    Let go. Check the card (exercise, sets, reps, weight, effort), fix anything wrong, tap **Save set**.
    The next-session plan for that lift appears with a short reason.
@@ -75,24 +77,87 @@ Effort is RPE: 10 = nothing left, 9 = one rep left, 8 = two left. "A grind" is r
 ```
 
 ## Evaluation
-- `eval/wer.py` – word error rate of Whisper on recorded logs
-- `eval/extraction_accuracy.py` – field accuracy vs hand labels
-- `eval/user_study/` – voice vs manual logging, Creativity Support Index
+The evaluation has three parts:
 
-Every saved set stores `mode`, `log_seconds`, `parser` and `edited_by_user`, which the study analysis uses.
+1. **Speech-to-text & extraction (recorded dataset):** The 100-line recording script is in
+   `docs/recording_script.md` and its ground-truth labels are in `data/labelled/script.jsonl`. Four speakers
+   with different accents (3 team members + 1 student volunteer) recorded 99 sentences (100 clips total, 4.9 MB
+   in `data/recordings/<Speaker>/sNNN.<ext>`; `s056` was never recorded and is marked `excluded`; `s050` was
+   recorded by two speakers). Every 5th line is the **dev** split (20 lines, used to tune); the other 79
+   recorded lines are the **test** split.
+2. **Plan explanation check (synthetic histories):** `eval/explanation_check.py` runs `explain()` on 20
+   synthetic workout histories covering all 5 progression rules (`add_weight`, `add_rep`, `hold_after_grind`,
+   `deload`, `bodyweight_add_rep`), compares Qwen's output against the deterministic template, automatically
+   checks word count (≤ 40 words), planned load mention, and no invented numbers, and writes
+   `eval/outputs/explanation_check.csv` for reviewing rule-reasoning accuracy.
+
+To reproduce from the repo root (with Ollama running):
+```powershell
+# 1. Speech-to-text WER -> eval/outputs/wer_<split>.csv + transcripts_<split>.jsonl
+python -m eval.wer --split test
+
+# 2. Extraction on script text (isolates parsers) and on Whisper transcripts (end to end)
+python -m eval.extraction_accuracy --split test
+python -m eval.extraction_accuracy --source whisper --split test
+
+# 3. Synthetic plan explanation check -> eval/outputs/explanation_check.csv
+python -m eval.explanation_check
+```
+`wer.py` and `extraction_accuracy.py` accept `--split test|dev|all` (default `test`), and
+`extraction_accuracy.py` accepts `--tag NAME` so before/after runs do not overwrite each other.
+
+### Results (test split, n = 79)
+All CSVs and transcripts are in `eval/outputs/` (`_before` = before the effort rules, `_after` = current):
+
+- **Whisper `large-v3-turbo` WER:** **8.0%** overall across the 4 speakers (Arya 3.9%, Irina 5.5%, Aaron 8.9%, Gabriel 14.7%); worst on shorthand, spoken RPE, decimals and pounds.
+
+| Input | Parser | All fields correct | RPE correct (±0.5) | Failed to parse |
+| --- | --- | ---: | ---: | ---: |
+| Script text | Regex baseline | 88.6% (70/79) | 93.7% | 1 |
+| Script text | Qwen3.5-2B (before effort rules) | 79.7% (63/79) | 88.6% | 0 |
+| Script text | Qwen3.5-2B (with effort rules) | **87.3%** (69/79) | **96.2%** | 0 |
+| Whisper audio | Regex baseline | 72.2% (57/79) | 77.2% | 12 |
+| Whisper audio | Qwen3.5-2B (before effort rules) | 67.1% (53/79) | 88.6% | 0 |
+| Whisper audio | Qwen3.5-2B (with effort rules) | **73.4%** (58/79) | **96.2%** | 0 |
+
+Dev split RPE accuracy rose from 19/20 → 20/20 (script text) and 18/21 → 20/21 (Whisper audio; `s050` was
+recorded by two speakers). *Report caveat:* test errors had been inspected before adding the effort rules,
+though the rule change itself was chosen on dev lines only and reuses the pre-existing effort word list.
+
+### Plan explanation results (synthetic, n = 20)
+Results in `eval/outputs/explanation_check.csv` (4 synthetic histories per rule, median 0.51 s per call):
+
+| Metric | Qwen3.5-2B | Template fallback |
+| --- | ---: | ---: |
+| Within 40-word limit | 55% (11/20) | 100% (20/20) |
+| Mentions next load | 25% (5/20) | 100% (20/20) |
+| No invented numbers | 95% (19/20) | 100% (20/20) |
+| Rule reasoning accurate (manual review) | **25% (5/20)** | 100% (20/20) |
+
+Although Qwen3.5-2B rarely invents numbers (1/20: `"1.5kg"` in `e03`), it frequently drops the target weight,
+flips top/bottom of the rep range (`e02`, `e04`), misstates why a rep or weight was added (`e01`, `e05`–`e08`),
+and once generated unsafe coaching advice (`e20`: *"keep pushing until your form breaks down completely"*).
+This supports keeping all progression math deterministic and motivates using templates (or a stronger/tighter
+explainer) in safety-sensitive fitness coaching.
+
+### Open work
+- Remaining extraction errors are mostly Whisper mishearing numbers (e.g. *"at fifty"* → *"and 50"*); shorthand and spoken RPE are the hardest categories.
+- Consider defaulting plan explanations to the deterministic template (or testing a stricter prompt / larger model) given the 25% rule-reasoning score from Qwen3.5-2B.
 
 ## Project layout
 ```
 backend/app/
-  main.py          FastAPI routes (users, sessions, logging, sets, plans, stats)
+  config.py        hardcoded project paths and model constants
+  main.py          FastAPI routes (users, sessions, audio logging, sets, plans, stats)
   pipeline.py      audio -> transcript -> SetEntry -> exercise id
   stt/             Whisper (faster-whisper), GPU with CPU fallback
-  llm/             Ollama client, extractor (+ regex fallback), explainer, prompts
+  llm/             Ollama client, extractor (+ regex fallback), effort rules, explainer, prompts
   planner/rules.py deterministic progression rules
   exercises/       fuzzy matching of spoken names to the dataset
 frontend/          phone web app (Voice / Manual / You)
 scripts/           start, seed exercises, download models
-eval/, data/, docs/, tests/
+eval/              wer.py, extraction_accuracy.py, explanation_check.py, outputs/
+data/, docs/, tests/
 ```
 
 ## Milestones
@@ -102,7 +167,8 @@ eval/, data/, docs/, tests/
 | 12 Nov 2026 | Repository scaffold: pipeline outline, rules planner, voice page |
 | 18 Nov 2026 | Working pipeline: exercise dataset, per-user log, LLM with regex fallback, plans with explanations |
 | 18 Nov 2026 | Phone app with Voice, Manual and You tabs; runs from the home PC over Tailscale HTTPS |
-| Weeks 10–11 | Record ~100 clips, label them, run WER and extraction evaluation; user study (8–10 people) |
+| Weeks 10–11 | Record 99 sentences (4 speakers), label them, run WER, extraction, and synthetic explanation evaluation |
+| 7 Dec 2026 | Demo slides |
 | 9 / 11 Dec 2026 | Demo and results |
 | 23 Dec 2026 | Final report |
 
