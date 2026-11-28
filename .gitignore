@@ -2,7 +2,6 @@
 __pycache__/
 .env
 *.db
-data/recordings/
 models/
 .ipynb_checkpoints/
 .DS_Store
