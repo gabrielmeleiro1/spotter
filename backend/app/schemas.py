@@ -1,5 +1,7 @@
 """Shared data shapes. SetEntry is also the JSON schema the LLM must fill."""
-from pydantic import BaseModel, Field
+from typing import Literal
+
+from pydantic import BaseModel, Field, field_validator
 
 
 class SetEntry(BaseModel):
@@ -7,9 +9,16 @@ class SetEntry(BaseModel):
     sets: int = Field(default=1, ge=1, le=20, description="Number of sets; 1 if not said")
     reps: int = Field(ge=1, le=100)
     weight: float | None = Field(default=None, description="Load; null for bodyweight")
-    unit: str = Field(default="kg", description="'kg' or 'lb'")
+    unit: Literal["kg", "lb"] = Field(default="kg", description="'kg', or 'lb' if pounds were said")
     rpe: float | None = Field(default=None, ge=1, le=10, description="Effort 1-10 if stated or implied")
     notes: str | None = Field(default=None, description="e.g. 'last set was a grind'")
+
+    @field_validator("unit", mode="before")
+    @classmethod
+    def _unit(cls, v):
+        """'lbs', 'pounds', 'KG' -> 'lb' / 'kg', so the planner always gets a unit it knows."""
+        v = str(v or "kg").strip().lower()
+        return "lb" if v.startswith(("lb", "pound")) else "kg" if v.startswith(("kg", "kilo")) else v
 
 
 class LogResult(BaseModel):
@@ -20,10 +29,6 @@ class LogResult(BaseModel):
     confidence: float | None = None
     parser: str = "llm"  # llm | rules
     timings: dict[str, float] = {}
-
-
-class TextIn(BaseModel):
-    text: str
 
 
 class UserIn(BaseModel):
