@@ -25,6 +25,7 @@ def llm_schema() -> dict:
 
 
 def extract(transcript: str) -> SetEntry:
+    """LLM only, no fallback. Raises on HTTP errors or JSON that does not validate."""
     raw = chat(EXTRACT_SYSTEM, transcript, json_schema=llm_schema())
     entry = SetEntry.model_validate_json(raw)
     entry.rpe = resolve_rpe(transcript, entry.rpe)  # the model reads the set; rules map effort words to RPE

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Start Spotter (macOS/Linux) and share it over Tailscale HTTPS.
+# Start Spotter (macOS/Linux): starts Ollama if it is not running, shares port 8000 over Tailscale HTTPS
+# when Tailscale is installed (phones need HTTPS for the microphone), then runs the API.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

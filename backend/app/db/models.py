@@ -1,3 +1,4 @@
+"""Database tables. All timestamps are stored in UTC."""
 from datetime import datetime, timezone
 
 from sqlmodel import Field, SQLModel
@@ -16,7 +17,10 @@ class User(SQLModel, table=True):
 
 
 class Session(SQLModel, table=True):
-    """One workout, logged in voice or manual mode."""
+    """One workout, logged in voice or manual mode.
+
+    Not to be confused with sqlmodel.Session (a DB session); main.py imports this as WorkoutSession.
+    """
     id: int | None = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="user.id", index=True)
     started_at: datetime = Field(default_factory=_now)
@@ -24,19 +28,20 @@ class Session(SQLModel, table=True):
 
 
 class LoggedSet(SQLModel, table=True):
+    """One confirmed log entry (e.g. 4x5 squat at 80 kg) plus how it was logged, for the evaluation."""
     id: int | None = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="user.id", index=True)
     session_id: int | None = Field(default=None, foreign_key="session.id")
     mode: str = "voice"  # voice | manual
-    exercise_id: str | None = Field(default=None, index=True)
-    exercise_spoken: str
+    exercise_id: str | None = Field(default=None, index=True)  # None when the name matched no exercise
+    exercise_spoken: str  # the name as said or typed, before matching
     sets: int
     reps: int
     weight: float | None = None
     unit: str = "kg"
     rpe: float | None = None
     notes: str | None = None
-    transcript: str | None = None
+    transcript: str | None = None  # Whisper output (voice mode only)
     parser: str | None = None  # llm | rules | manual
     edited_by_user: bool = False  # did the user correct the parse?
     log_seconds: float | None = None  # time to log, for evaluation

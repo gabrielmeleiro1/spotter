@@ -9,7 +9,7 @@ from ..config import WHISPER_COMPUTE_TYPE, WHISPER_MODEL
 
 log = logging.getLogger(__name__)
 
-# Bias Whisper toward gym vocabulary.
+# Passed as initial_prompt to bias Whisper toward gym vocabulary and slang it would otherwise mishear.
 GYM_PROMPT = (
     "Workout log: squat, bench press, deadlift, overhead press, OHP, barbell row, RDL, "
     "pull-ups, dips, lat pulldown, hip thrust, sets, reps, kilos, pounds, RPE, AMRAP, a grind, failure."
@@ -30,6 +30,7 @@ def _add_cuda_dlls() -> None:
 
 @lru_cache
 def _model():
+    """Load the model once (cached): CUDA first, CPU int8 if that fails."""
     from faster_whisper import WhisperModel
 
     _add_cuda_dlls()
@@ -47,6 +48,7 @@ def warm_up() -> None:
 
 
 def transcribe(audio_path: str) -> str:
+    """English transcript of one clip. VAD drops silence; beam_size=5 trades a little speed for accuracy."""
     segments, _info = _model().transcribe(audio_path, language="en", initial_prompt=GYM_PROMPT,
                                           vad_filter=True, beam_size=5)
     return " ".join(s.text.strip() for s in segments).strip()

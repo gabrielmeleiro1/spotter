@@ -10,7 +10,8 @@ from .prompts import EXPLAIN_SYSTEM
 
 log = logging.getLogger(__name__)
 
-# Cache by (last set id, rule) so the "You" page does not re-ask the LLM on every load.
+# Keyed by (newest logged set id, rule): the explanation only changes when a new set is logged, so
+# reloading the You page or the side panel does not re-ask the LLM. Only LLM texts are cached.
 _cache: dict[tuple, tuple[str, str]] = {}
 
 
@@ -21,7 +22,7 @@ def _fmt(w: float | None, unit: str) -> str:
 
 
 def template(plan: PlanSuggestion) -> str:
-    """Deterministic explanation used when the LLM is off (and as a reference in the report)."""
+    """Deterministic explanation, used when the LLM is off or its call fails (and as a reference in the report)."""
     last = plan.last or {}
     lw = _fmt(last.get("weight"), plan.unit)
     nw = _fmt(plan.next_weight, plan.unit)

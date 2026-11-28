@@ -4,6 +4,8 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 
 
+# One parsed log entry. The Field descriptions are part of the JSON schema the LLM sees. Kept as a comment,
+# not a docstring: pydantic would put a docstring into that schema too and change the extraction prompt.
 class SetEntry(BaseModel):
     exercise: str = Field(description="Exercise as spoken, e.g. 'squat'")
     sets: int = Field(default=1, ge=1, le=20, description="Number of sets; 1 if not said")
@@ -42,7 +44,7 @@ class SessionIn(BaseModel):
 
 
 class SetIn(BaseModel):
-    """What the phone sends after the user confirms (or edits) the card."""
+    """What the phone sends after the user confirms (or edits) the card. Mirrors db.models.LoggedSet."""
     user_id: int
     session_id: int | None = None
     mode: str = "voice"
@@ -61,6 +63,7 @@ class SetIn(BaseModel):
 
 
 class PlanSuggestion(BaseModel):
+    """Next session for one lift, as decided by planner.rules."""
     exercise_id: str
     exercise_name: str | None = None
     next_sets: int

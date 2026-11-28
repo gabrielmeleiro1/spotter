@@ -1,3 +1,4 @@
+"""FastAPI app: JSON API under /api plus the static phone UI from frontend/."""
 import logging
 import os
 import tempfile
@@ -25,6 +26,7 @@ log = logging.getLogger("spotter")
 
 
 def _warm_up_whisper() -> None:
+    """Load Whisper in the background so the first voice log does not wait for the model."""
     from .stt.whisper_local import warm_up
 
     warm_up()
@@ -119,6 +121,7 @@ def log_audio(file: UploadFile):
 # ---------- sets & plans ----------
 
 def _history(db: Session, user_id: int, exercise_id: str, limit: int = 5) -> tuple[list[SetEntry], list[LoggedSet]]:
+    """Last `limit` logged sets for one lift, newest first, as planner inputs plus the raw rows."""
     rows = db.exec(
         select(LoggedSet).where(LoggedSet.user_id == user_id, LoggedSet.exercise_id == exercise_id)
         .order_by(LoggedSet.created_at.desc(), LoggedSet.id.desc()).limit(limit)
@@ -128,6 +131,7 @@ def _history(db: Session, user_id: int, exercise_id: str, limit: int = 5) -> tup
 
 
 def _plan(db: Session, user_id: int, exercise_id: str) -> PlanSuggestion | None:
+    """Rules pick the numbers, then the explainer adds the reason. None if the lift has no history."""
     history, rows = _history(db, user_id, exercise_id)
     if not history:
         return None

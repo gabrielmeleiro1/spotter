@@ -16,7 +16,8 @@ _UNITS = {"zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six"
 _TENS = {"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70,
          "eighty": 80, "ninety": 90}
 
-# Effort words -> RPE (kept in line with the LLM prompt).
+# Effort words -> RPE, matching the scale in the LLM prompt (EXTRACT_SYSTEM). Unlike effort.py this list keeps
+# "okay"/"ok"; it is left as is so the rules baseline in the extraction evaluation stays unchanged.
 _EFFORT = [
     (r"\b(grind|grinder|ground out|barely|failed|failure|to failure|all i had|max effort|nearly died)\b", 9.5),
     (r"\b(hard|tough|heavy|difficult|struggled)\b", 8.5),
@@ -84,6 +85,11 @@ _UNIT = r"(kg|kgs|kilo|kilos|kilogram|kilograms|lb|lbs|pound|pounds)"
 
 
 def parse(transcript: str, default_unit: str = "kg") -> SetEntry:
+    """Pull sets, reps, weight, unit, RPE and exercise out of a transcript with regexes.
+
+    Each match is cut out of the text so later patterns do not reuse the same number.
+    Raises ValueError when no rep count is found.
+    """
     raw = transcript.strip()
     t = " " + words_to_numbers(raw) + " "
     t = re.sub(r"(\d)\s*x\s*(\d)", r"\1 x \2", t)

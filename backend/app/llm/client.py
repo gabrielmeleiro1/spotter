@@ -24,6 +24,8 @@ def available(max_age: float = 30) -> bool:
 
 
 def chat(system: str, user: str, json_schema: dict | None = None) -> str:
+    """One non-streaming chat turn at temperature 0. With json_schema, the reply is JSON that
+    matches it. Raises httpx.HTTPError if Ollama is down or times out."""
     body = {
         "model": LLM_MODEL,
         "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],

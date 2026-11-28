@@ -2,7 +2,8 @@
 
 Double progression: work up from BOTTOM_OF_RANGE to TOP_OF_RANGE reps at one weight, then add
 the smallest plate jump and start again at the bottom. Hard sets hold the weight, and two hard
-sessions in a row trigger a small deload. Spotter is not medical advice, so the jumps are capped.
+sessions in a row trigger a small deload. Spotter is not medical advice, so changes stay small: at most
+one plate jump or one rep per session, and reps never go past TOP_OF_RANGE.
 """
 from ..schemas import PlanSuggestion, SetEntry
 
@@ -10,8 +11,8 @@ INCREMENT = {"kg": 2.5, "lb": 5.0}
 DELOAD = 0.9  # 10% lighter after two grinds in a row
 TOP_OF_RANGE = 8
 BOTTOM_OF_RANGE = 5
-GRIND_RPE = 9.5
-EASY_ENOUGH_RPE = 8.5
+GRIND_RPE = 9.5        # at or above: "hard" (near failure), hold the weight
+EASY_ENOUGH_RPE = 8.5  # at or below (or no RPE given): reps to spare, weight may go up
 
 RULES = {
     "hold_after_grind": "last session was near failure: keep the weight and reps",
@@ -43,7 +44,7 @@ def next_session(exercise_id: str, history: list[SetEntry]) -> PlanSuggestion:
     if hard and prev_hard and w is not None and history[1].weight == w:
         return plan(last.sets, last.reps, _round_to_plate(w * DELOAD, unit), "deload")
 
-    # Hard / grind: keep the weight.
+    # Near failure (RPE >= GRIND_RPE): keep the weight and reps.
     if hard:
         return plan(last.sets, last.reps, w, "hold_after_grind")
 
@@ -51,7 +52,7 @@ def next_session(exercise_id: str, history: list[SetEntry]) -> PlanSuggestion:
     if w is None:
         return plan(last.sets, last.reps + 1, None, "bodyweight_add_rep")
 
-    # Hit top of rep range comfortably: add weight, drop reps.
+    # Top of the rep range with reps to spare: add one plate jump, reset to the bottom of the range.
     if last.reps >= TOP_OF_RANGE and (rpe is None or rpe <= EASY_ENOUGH_RPE):
         return plan(last.sets, BOTTOM_OF_RANGE, w + INCREMENT.get(unit, 2.5), "add_weight")
 
