@@ -1,0 +1,80 @@
+id,speaker,category,wer,seconds,reference,transcript,ref_norm,hyp_norm
+s001,Aaron,standard,0.0,6.804,"Squats, four sets of five at eighty kilos, and the last one was a grind.","Squats, 4 sets of 5 at 80 kilos and the last one was a grind.",squats 4 sets of 5 at 80 kilos and the last 1 was a grind,squats 4 sets of 5 at 80 kilos and the last 1 was a grind
+s002,Aaron,standard,0.0,0.234,"Bench press, three sets of eight at sixty kilos.","Bench press, three sets of eight at 60 kilos.",bench press 3 sets of 8 at 60 kilos,bench press 3 sets of 8 at 60 kilos
+s003,Aaron,standard,0.0,0.232,"Deadlift, three sets of five at one hundred and twenty kilos.","Deadlift, 3 sets of 5 at 120 kilos.",deadlift 3 sets of 5 at 120 kilos,deadlift 3 sets of 5 at 120 kilos
+s004,Aaron,standard,0.0,0.229,"Overhead press, five sets of five at forty kilos.","Overhead press, 5 sets of 5 at 40 kilos.",overhead press 5 sets of 5 at 40 kilos,overhead press 5 sets of 5 at 40 kilos
+s006,Aaron,standard,0.1111,0.225,"Romanian deadlifts, three sets of ten at seventy kilos.","Romanian deadlift, 3 sets of 10 at 70 kilos.",romanian deadlifts 3 sets of 10 at 70 kilos,romanian deadlift 3 sets of 10 at 70 kilos
+s007,Aaron,standard,0.0,0.236,"Front squats, three sets of six at sixty five kilos.","Front squats, 3 sets of 6 at 65 kilos.",front squats 3 sets of 6 at 65 kilos,front squats 3 sets of 6 at 65 kilos
+s008,Aaron,standard,0.1111,0.244,"Incline bench, four sets of eight at fifty kilos.","Inclined bench, 4 sets of 8 at 50 kilos.",incline bench 4 sets of 8 at 50 kilos,inclined bench 4 sets of 8 at 50 kilos
+s009,Aaron,standard,0.0,0.229,"Leg press, three sets of twelve at one hundred and forty kilos.","Leg press, 3 sets of 12 at 140 kilos.",leg press 3 sets of 12 at 140 kilos,leg press 3 sets of 12 at 140 kilos
+s011,Aaron,standard,0.0,0.247,"Barbell curls, three sets of twelve at twenty five kilos.","Barbell curls, 3 sets of 12 at 25 kilos.",barbell curls 3 sets of 12 at 25 kilos,barbell curls 3 sets of 12 at 25 kilos
+s012,Aaron,standard,0.5556,0.234,"Lat pulldown, three sets of ten at fifty five kilos.",Let's pull down 3 sets of 10 and 55 kilos.,lat pulldown 3 sets of 10 at 55 kilos,let s pull down 3 sets of 10 and 55 kilos
+s013,Aaron,standard,0.0,0.22,"Back squat, five sets of three at one hundred kilos.",Back squat 5 sets of 3 at 100 kilos.,back squat 5 sets of 3 at 100 kilos,back squat 5 sets of 3 at 100 kilos
+s014,Aaron,standard,0.0,0.247,"Conventional deadlift, one set of five at one hundred and forty kilos.","Conventional deadlift, one set of 5 at 140 kilos.",conventional deadlift 1 set of 5 at 140 kilos,conventional deadlift 1 set of 5 at 140 kilos
+s016,Aaron,standard,0.0,0.233,"Bent over rows, three sets of eight at sixty kilos.","Bent over rows, 3 sets of 8 at 60 kilos.",bent over rows 3 sets of 8 at 60 kilos,bent over rows 3 sets of 8 at 60 kilos
+s017,Aaron,standard,0.0,0.231,"Flat bench, five sets of five at seventy kilos.","Flat bench, 5 sets of 5 at 70 kilos.",flat bench 5 sets of 5 at 70 kilos,flat bench 5 sets of 5 at 70 kilos
+s018,Aaron,standard,0.0,0.227,"Leg press, four sets of fifteen at one hundred and ten kilos.",Leg press 4 sets of 15 at 110 kilos.,leg press 4 sets of 15 at 110 kilos,leg press 4 sets of 15 at 110 kilos
+s019,Aaron,standard,0.0,0.233,"Squat, three sets of eight at seventy kilos.","squat, 3 sets of 8 at 70 kilos.",squat 3 sets of 8 at 70 kilos,squat 3 sets of 8 at 70 kilos
+s021,Aaron,shorthand,0.75,0.216,"Bench, sixty for eight.","Bench, 64.8.",bench 60 for 8,bench 64.8
+s022,Aaron,shorthand,0.0,0.217,"Squat, a hundred for five.","squat, a hundred for five.",squat 100 for 5,squat 100 for 5
+s023,Aaron,shorthand,0.4,0.213,"Deadlift, one forty for three.","Deadlift, 140 for 3.",deadlift 1 40 for 3,deadlift 140 for 3
+s024,Aaron,shorthand,0.5,0.217,"RDL, three by ten at eighty.",RDL 3x1080.,rdl 3 by 10 at 80,rdl 3 by 1080
+s026,Arya,shorthand,0.0,0.231,"Rows, three by twelve at fifty.",Rows 3x12 at 50.,rows 3 by 12 at 50,rows 3 by 12 at 50
+s027,Arya,shorthand,0.0,0.22,"Hip thrust, one hundred for twelve, three sets.",Hip thrust 100 for 12 three sets.,hip thrust 100 for 12 3 sets,hip thrust 100 for 12 3 sets
+s028,Arya,shorthand,0.0,0.223,"Curls, thirty for ten, two sets.","Curls, 30 for 10, two sets.",curls 30 for 10 2 sets,curls 30 for 10 2 sets
+s029,Arya,shorthand,0.0,0.213,"Front squat, three by five at seventy.",Front squat 3x5 at 70.,front squat 3 by 5 at 70,front squat 3 by 5 at 70
+s031,Arya,shorthand,0.0,0.224,"Leg press, two hundred for eight.",Leg press 200 for 8.,leg press 200 for 8,leg press 200 for 8
+s032,Arya,shorthand,0.0,0.227,"Incline bench, four by eight at fifty five.",Incline bench 4x8 at 55.,incline bench 4 by 8 at 55,incline bench 4 by 8 at 55
+s033,Arya,shorthand,0.1667,0.246,"Squats, five by five at ninety.",Squats 5x5 and 90.,squats 5 by 5 at 90,squats 5 by 5 and 90
+s034,Arya,shorthand,0.75,0.227,"Bench, eighty for three.",Bench AT43,bench 80 for 3,bench at 43
+s036,Arya,effort,0.0,0.254,"Bench press, three sets of five at seventy five, the last set was really hard.","Bench press, three sets of five at 75. The last set was really hard.",bench press 3 sets of 5 at 75 the last set was really hard,bench press 3 sets of 5 at 75 the last set was really hard
+s037,Arya,effort,0.0,0.228,"Squats, three sets of eight at sixty, felt easy.","Squats, 3 sets of 8 at 60, felt easy.",squats 3 sets of 8 at 60 felt easy,squats 3 sets of 8 at 60 felt easy
+s038,Arya,effort,0.0,0.247,"Deadlift, one set of three at one hundred and fifty, that was a grind.","Deadlift, one set of three at 150, that was a grind.",deadlift 1 set of 3 at 150 that was a grind,deadlift 1 set of 3 at 150 that was a grind
+s039,Arya,effort,0.0,0.24,"Overhead press, three sets of five at forty two point five, barely got the last rep.","Overhead press, 3 sets of 5 at 42.5, barely got the last rep.",overhead press 3 sets of 5 at 42.5 barely got the last rep,overhead press 3 sets of 5 at 42.5 barely got the last rep
+s041,Arya,effort,0.0,0.272,"RDLs, three sets of ten at sixty, nice and light.","RDLs 3 sets of 10 at 60, nice and light.",rdls 3 sets of 10 at 60 nice and light,rdls 3 sets of 10 at 60 nice and light
+s042,Arya,effort,0.0,0.256,"Leg press, three sets of twelve at one hundred and twenty, I went to failure on the last set.","Leg press, 3 sets of 12 at 120. I went to failure on the last set.",leg press 3 sets of 12 at 120 i went to failure on the last set,leg press 3 sets of 12 at 120 i went to failure on the last set
+s043,Arya,effort,0.1,0.228,"Hip thrusts, three sets of ten at one hundred, felt smooth.","Hip thrust, 3 sets of 10 at 100 felt smooth.",hip thrusts 3 sets of 10 at 100 felt smooth,hip thrust 3 sets of 10 at 100 felt smooth
+s044,Arya,effort,0.0,0.223,"Front squat, four sets of four at eighty, heavy today.","Front squat, four sets of four at 80 heavy today.",front squat 4 sets of 4 at 80 heavy today,front squat 4 sets of 4 at 80 heavy today
+s046,Arya,effort,0.0,0.231,"Curls, three sets of ten at twenty, really easy.","Curls, 3 sets of 10 at 20, really easy.",curls 3 sets of 10 at 20 really easy,curls 3 sets of 10 at 20 really easy
+s047,Arya,effort,0.0,0.239,"Bench, five sets of three at eighty five, nothing left at the end.","Bench five sets of three at 85, nothing left at the end.",bench 5 sets of 3 at 85 nothing left at the end,bench 5 sets of 3 at 85 nothing left at the end
+s048,Arya,effort,0.1,0.221,"Squat, two sets of five at one hundred and ten, both were grinders.","Squat two sets of 5 at 110, both for grinders.",squat 2 sets of 5 at 110 both were grinders,squat 2 sets of 5 at 110 both for grinders
+s049,Arya,effort,0.1111,0.241,"Lat pulldown, three sets of twelve at forty five, comfortable.","Lat pulldown, 3 sets of 12 foot 45, comfortable.",lat pulldown 3 sets of 12 at 45 comfortable,lat pulldown 3 sets of 12 foot 45 comfortable
+s051,Gabriel,rpe,0.0,0.24,"Squats, three sets of five at ninety five, RPE eight.","Squats, 3 sets of 5 at 95, RPE, 8.",squats 3 sets of 5 at 95 rpe 8,squats 3 sets of 5 at 95 rpe 8
+s052,Gabriel,rpe,0.1111,0.24,"Bench, four sets of six at sixty seven point five, RPE nine.",Bench for sets of 6 at 67.5 RPE9.,bench 4 sets of 6 at 67.5 rpe 9,bench for sets of 6 at 67.5 rpe 9
+s053,Gabriel,rpe,0.25,0.251,"Deadlift, one set of five at one hundred and thirty, RPE eight and a half.","That lift on set of 5 at 130, RPE 8 and a half.",deadlift 1 set of 5 at 130 rpe 8 and a half,that lift on set of 5 at 130 rpe 8 and a half
+s054,Gabriel,rpe,0.1111,0.235,"OHP, three sets of eight at thirty seven point five, RPE seven.","OHP, 3 sets of 8 at a 37.5, RPE 7.",ohp 3 sets of 8 at 37.5 rpe 7,ohp 3 sets of 8 at a 37.5 rpe 7
+s057,Gabriel,rpe,0.0,0.247,"Hip thrust, three sets of eight at one hundred and twenty, RPE eight.","Hip thrust, 3 sets of 8 at 120, RPE 8.",hip thrust 3 sets of 8 at 120 rpe 8,hip thrust 3 sets of 8 at 120 rpe 8
+s058,Gabriel,rpe,0.5556,0.244,"Leg press, three by ten at one hundred and sixty, RPE six.","Like press 3 sets of 10 and 160, RPE is 6.",leg press 3 by 10 at 160 rpe 6,like press 3 sets of 10 and 160 rpe is 6
+s059,Gabriel,pounds,0.1111,0.232,"Bench press, three sets of eight at one hundred thirty five pounds.",Bench press 3 sets of 8 and 135 pounds.,bench press 3 sets of 8 at 135 pounds,bench press 3 sets of 8 and 135 pounds
+s061,Gabriel,pounds,0.0833,0.231,"Deadlift, three sets of three at three hundred fifteen pounds, it was a grind.","Deadlift 3 sets of 3 or 315 pounds, it was a grind.",deadlift 3 sets of 3 at 315 pounds it was a grind,deadlift 3 sets of 3 or 315 pounds it was a grind
+s062,Gabriel,pounds,0.125,0.223,"Curls, three sets of twelve at sixty five pounds.",Curls 3 sets of 12 and 65 pounds.,curls 3 sets of 12 at 65 pounds,curls 3 sets of 12 and 65 pounds
+s063,Gabriel,pounds,0.0,0.223,"Overhead press, four sets of six at ninety five pounds.","Overhead press, four sets of six at 95 pounds.",overhead press 4 sets of 6 at 95 pounds,overhead press 4 sets of 6 at 95 pounds
+s064,Gabriel,pounds,0.4286,0.215,"Rows, three by ten at one hundred and fifteen pounds.",Row Street by 10 and 115 pounds.,rows 3 by 10 at 115 pounds,row street by 10 and 115 pounds
+s066,Gabriel,pounds,0.1429,0.23,"Incline bench, one hundred eighty five pounds for five reps.","An incline bench, 185 pounds for 5 reps.",incline bench 185 pounds for 5 reps,an incline bench 185 pounds for 5 reps
+s067,Gabriel,decimal,0.0,0.228,"Bench, three sets of five at eighty two point five kilos.","Bench, 3 sets of 5 at 82.5 kilos.",bench 3 sets of 5 at 82.5 kilos,bench 3 sets of 5 at 82.5 kilos
+s068,Gabriel,decimal,0.1429,0.242,"Squat, four sets of six at ninety two point five.",Squat for sets of 6 at 92.5.,squat 4 sets of 6 at 92.5,squat for sets of 6 at 92.5
+s069,Gabriel,decimal,0.0,0.221,"Overhead press, five by five at forty seven point five.",Overhead press 5x5 at 47.5.,overhead press 5 by 5 at 47.5,overhead press 5 by 5 at 47.5
+s071,Gabriel,decimal,0.4286,0.222,"Curls, three sets of ten at twenty two point five.",Curl street sets of 10 and 22.5.,curls 3 sets of 10 at 22.5,curl street sets of 10 and 22.5
+s072,Gabriel,bodyweight,0.0,0.222,"Pull ups, three sets of eight.","Pull-ups, three sets of eight.",pull ups 3 sets of 8,pull ups 3 sets of 8
+s073,Gabriel,bodyweight,0.5,0.23,"Dips, four sets of twelve, bodyweight.","Dips for sets of 12, body weight.",dips 4 sets of 12 bodyweight,dips for sets of 12 body weight
+s074,Gabriel,bodyweight,0.0,0.248,"Chin ups, three sets of six, the last set was really hard.","Chin-ups, 3 sets of 6, the last set was really hard.",chin ups 3 sets of 6 the last set was really hard,chin ups 3 sets of 6 the last set was really hard
+s076,Irina,bodyweight,0.0,0.251,"Dips, three sets of eight with twenty kilos on a belt.",Dips 3 sets of 8 with 20 kilos on a belt.,dips 3 sets of 8 with 20 kilos on a belt,dips 3 sets of 8 with 20 kilos on a belt
+s077,Irina,bodyweight,0.0,0.223,"Pull ups, one set of twelve to failure.","Pull-ups, one set of 12 to failure.",pull ups 1 set of 12 to failure,pull ups 1 set of 12 to failure
+s078,Irina,bodyweight,0.0,0.222,"Dips, three by fifteen, easy.","Dips, 3x15, easy.",dips 3 by 15 easy,dips 3 by 15 easy
+s079,Irina,bodyweight,0.1,0.241,"Weighted pull ups, three sets of three with twenty five pounds.","Weighted pull-ups, 3 sets of free with 25 pounds.",weighted pull ups 3 sets of 3 with 25 pounds,weighted pull ups 3 sets of free with 25 pounds
+s081,Irina,single,0.0,0.232,Just did eight reps of bench at sixty five.,Just did 8 reps of bench at 65.,just did 8 reps of bench at 65,just did 8 reps of bench at 65
+s082,Irina,single,0.0,0.231,"Squats, ten reps at sixty, warm up set.","Squats, 10 reps at 60, warm-up set.",squats 10 reps at 60 warm up set,squats 10 reps at 60 warm up set
+s083,Irina,single,0.0,0.239,"Deadlift, a single at one hundred and eighty, max effort.","Deadlift a single at 180, max effort.",deadlift a single at 180 max effort,deadlift a single at 180 max effort
+s084,Irina,single,0.0,0.226,"Hip thrust, one set of twenty at sixty.","Hip thrust, one set of 20 at 60.",hip thrust 1 set of 20 at 60,hip thrust 1 set of 20 at 60
+s086,Irina,messy,0.1538,0.261,"Squats at eighty, four sets, five reps each, last one was a grind.","Squats at 84 sets, 5 reps each, last one was a grind.",squats at 80 4 sets 5 reps each last 1 was a grind,squats at 84 sets 5 reps each last 1 was a grind
+s087,Irina,messy,0.1,0.243,"Deadlift, three sets of five at one hundred and forty, no wait, one hundred and forty five.","Deadlift, 3 sets of 5 at 140, oh no wait, 145.",deadlift 3 sets of 5 at 140 no wait 145,deadlift 3 sets of 5 at 140 oh no wait 145
+s088,Irina,messy,0.0,0.307,"I did rows, sixty kilos, three sets of ten.","I did rows, 60 kilos, 3 sets of 10.",i did rows 60 kilos 3 sets of 10,i did rows 60 kilos 3 sets of 10
+s089,Irina,messy,0.0,0.253,"For overhead press I did four sets of six at forty, the last two were tough.","For overhead press I did 4 sets of 6 at 40, the last 2 were tough.",for overhead press i did 4 sets of 6 at 40 the last 2 were tough,for overhead press i did 4 sets of 6 at 40 the last 2 were tough
+s091,Irina,messy,0.0,0.239,"Lat pulldowns, three sets, twelve reps, fifty kilos.","Lat pulldowns, 3 sets, 12 reps, 50 kilos.",lat pulldowns 3 sets 12 reps 50 kilos,lat pulldowns 3 sets 12 reps 50 kilos
+s092,Irina,messy,0.25,0.237,"Uh, leg press, four sets of ten, one eighty.","Leg press, 4 sets of 10, 180.",leg press 4 sets of 10 1 80,leg press 4 sets of 10 180
+s093,Irina,messy,0.1667,0.249,"Just finished curls, two sets of fifteen with a twenty kilo bar.","Just finished curls, two sets of 15 with a 20 kilobar.",just finished curls 2 sets of 15 with a 20 kilos bar,just finished curls 2 sets of 15 with a 20 kilobar
+s094,Irina,messy,0.0,0.266,"Incline bench, three sets of eight at sixty, actually make that fifty seven point five.","Incline bench, 3 sets of 8 at 60, actually make that 57.5.",incline bench 3 sets of 8 at 60 actually make that 57.5,incline bench 3 sets of 8 at 60 actually make that 57.5
+s096,Irina,messy,0.0769,0.234,"Hip thrusts, I did four sets of twelve at eighty, it was hard.","Hip thrust, I did 4 sets of 12 at 80. It was hard.",hip thrusts i did 4 sets of 12 at 80 it was hard,hip thrust i did 4 sets of 12 at 80 it was hard
+s097,Irina,messy,0.0714,0.262,"Bench again, three sets of five at seventy seven point five, had one more rep in me.","Bench again, 3 sets of 5 at 77.5, had one more wrap in me.",bench again 3 sets of 5 at 77.5 had 1 more rep in me,bench again 3 sets of 5 at 77.5 had 1 more wrap in me
+s098,Irina,messy,0.0,0.236,"Squat, three sets of six at eighty five, could have done two more.","squat, three sets of six at 85, could have done two more.",squat 3 sets of 6 at 85 could have done 2 more,squat 3 sets of 6 at 85 could have done 2 more
+s099,Irina,messy,0.1429,0.225,"Dips, three sets of ten, pretty light.","Dips, three sets of tan, pretty light.",dips 3 sets of 10 pretty light,dips 3 sets of tan pretty light
