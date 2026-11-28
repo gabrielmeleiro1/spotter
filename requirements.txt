@@ -2,7 +2,6 @@ fastapi
 uvicorn[standard]
 python-multipart
 pydantic>=2
-pydantic-settings
 sqlmodel
 faster-whisper
 av<16  # faster-whisper 1.2 passes an argument newer PyAV removed
