@@ -5,16 +5,14 @@ We keep only the core lifts used in v1, plus their muscles and equipment, and ad
 the spoken names / gym slang people actually say ("bench", "OHP", "RDL").
 
 Usage:
-    python scripts/seed_exercises.py                 # downloads the dataset
-    python scripts/seed_exercises.py path/to/exercises.json   # use a local copy
+    python scripts/seed_exercises.py
 """
 import json
-import sys
 import urllib.request
 from pathlib import Path
 
 URL = "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/dist/exercises.json"
-OUT = Path("data/exercises/exercises.json")
+OUT = Path(__file__).resolve().parents[1] / "data" / "exercises" / "exercises.json"
 
 # dataset id -> (short display name, spoken aliases)
 CORE = {
@@ -35,20 +33,14 @@ CORE = {
 }
 
 
-def main(src: str | None = None) -> None:
-    if src:
-        items = json.loads(Path(src).read_text(encoding="utf-8"))
-    else:
-        with urllib.request.urlopen(URL, timeout=30) as r:
-            items = json.loads(r.read().decode("utf-8"))
+def main() -> None:
+    with urllib.request.urlopen(URL, timeout=30) as r:
+        items = json.loads(r.read().decode("utf-8"))
 
     by_id = {e["id"]: e for e in items}
     out = []
     for ex_id, (display, aliases) in CORE.items():
-        e = by_id.get(ex_id)
-        if e is None:
-            print(f"warning: {ex_id} not in dataset, skipped")
-            continue
+        e = by_id[ex_id]
         out.append({
             "id": ex_id,
             "name": display,
@@ -67,4 +59,4 @@ def main(src: str | None = None) -> None:
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    main()
