@@ -7,38 +7,34 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, UploadFile
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, func, select
 
 from . import pipeline, stt
-from .config import ROOT, settings
+from .config import FRONTEND_DIR, LLM_MODEL, WHISPER_MODEL
 from .db.database import get_session, init_db
 from .db.models import LoggedSet, User
 from .db.models import Session as WorkoutSession
 from .exercises.matcher import by_id, exercises, name_of
 from .llm import client as llm
 from .llm.explainer import explain
-from .planner.rules import RULES, next_session
-from .schemas import LogResult, PlanSuggestion, SessionIn, SetEntry, SetIn, TextIn, UserIn
+from .planner.rules import next_session
+from .schemas import LogResult, PlanSuggestion, SessionIn, SetEntry, SetIn, UserIn
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("spotter")
 
 
 def _warm_up_whisper() -> None:
-    try:
-        from .stt.whisper_local import warm_up
+    from .stt.whisper_local import warm_up
 
-        warm_up()
-        log.info("Whisper ready")
-    except Exception as e:
-        log.warning("Whisper not loaded: %s", e)
+    warm_up()
+    log.info("Whisper ready")
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_db()
-    if settings.stt_backend == "local" and stt.available() and os.getenv("SPOTTER_NO_WARMUP") != "1":
+    if stt.available():
         threading.Thread(target=_warm_up_whisper, daemon=True).start()
     yield
 
@@ -51,8 +47,8 @@ app = FastAPI(title="Spotter", lifespan=lifespan)
 @app.get("/api/health")
 def health():
     return {
-        "stt": {"backend": settings.stt_backend, "model": settings.whisper_model, "ok": stt.available()},
-        "llm": {"backend": settings.llm_backend, "model": settings.llm_model, "ok": llm.available()},
+        "stt": {"model": WHISPER_MODEL, "ok": stt.available()},
+        "llm": {"model": LLM_MODEL, "ok": llm.available()},
         "exercises": len(exercises()),
     }
 
@@ -62,12 +58,7 @@ def list_exercises():
     return exercises()
 
 
-@app.get("/api/rules")
-def list_rules():
-    return RULES
-
-
-# ---------- users & sessions (one user per lifter / study participant) ----------
+# ---------- users & sessions (one user per lifter) ----------
 
 @app.get("/api/users")
 def list_users(db: Session = Depends(get_session)):
@@ -84,11 +75,7 @@ def create_user(body: UserIn, db: Session = Depends(get_session)):
         return existing
     user = User(name=name, unit=body.unit if body.unit in ("kg", "lb") else "kg")
     db.add(user)
-    try:
-        db.commit()
-    except IntegrityError:
-        db.rollback()
-        return db.exec(select(User).where(User.name == name)).first()
+    db.commit()
     db.refresh(user)
     return user
 
@@ -127,17 +114,6 @@ def log_audio(file: UploadFile):
     if not result.transcript:
         raise HTTPException(422, "No speech heard. Hold the button while you talk.")
     return result
-
-
-@app.post("/api/log/text", response_model=LogResult)
-def log_text(body: TextIn):
-    """Typed fallback / testing without a mic."""
-    if not body.text.strip():
-        raise HTTPException(400, "text required")
-    try:
-        return pipeline.from_text(body.text)
-    except ValueError as e:
-        raise HTTPException(422, f"Couldn't understand that set: {e}")
 
 
 # ---------- sets & plans ----------
@@ -217,7 +193,7 @@ def plan_one(user_id: int, exercise_id: str, db: Session = Depends(get_session))
 
 @app.get("/api/users/{user_id}/stats")
 def user_stats(user_id: int, db: Session = Depends(get_session)):
-    """Numbers for the 'You' page and, later, the voice-vs-manual comparison."""
+    """Numbers for the 'You' page."""
     user = _user(db, user_id)
     rows = db.exec(select(LoggedSet).where(LoggedSet.user_id == user_id).order_by(LoggedSet.created_at)).all()
 
@@ -250,4 +226,4 @@ def user_stats(user_id: int, db: Session = Depends(get_session)):
 
 
 # Serve the phone UI last so /api routes win.
-app.mount("/", StaticFiles(directory=ROOT / "frontend", html=True), name="frontend")
+app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")

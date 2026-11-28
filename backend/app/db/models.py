@@ -8,7 +8,7 @@ def _now() -> datetime:
 
 
 class User(SQLModel, table=True):
-    """One lifter (or one study participant, e.g. 'P03'). Plans are per user."""
+    """One lifter. Logs and progression plans are per user."""
     id: int | None = Field(default=None, primary_key=True)
     name: str = Field(index=True, unique=True)
     unit: str = "kg"
@@ -16,7 +16,7 @@ class User(SQLModel, table=True):
 
 
 class Session(SQLModel, table=True):
-    """One workout, logged in one mode (voice or manual) for the user study."""
+    """One workout, logged in voice or manual mode."""
     id: int | None = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="user.id", index=True)
     started_at: datetime = Field(default_factory=_now)

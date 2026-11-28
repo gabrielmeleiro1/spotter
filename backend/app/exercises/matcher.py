@@ -4,16 +4,12 @@ from functools import lru_cache
 
 from rapidfuzz import fuzz, process
 
-from ..config import ROOT
-
-DATA = ROOT / "data" / "exercises" / "exercises.json"
+from ..config import EXERCISES_PATH
 
 
 @lru_cache
 def exercises() -> list[dict]:
-    if not DATA.exists():
-        return []
-    return json.loads(DATA.read_text(encoding="utf-8"))
+    return json.loads(EXERCISES_PATH.read_text(encoding="utf-8"))
 
 
 @lru_cache
