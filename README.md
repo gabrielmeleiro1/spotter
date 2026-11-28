@@ -176,7 +176,7 @@ data/, docs/, tests/
 | Member | Area |
 | --- | --- |
 | Aaron | TODO |
-| Arya | TODO |
+| Arya | Evaluation (WER, extraction accuracy, explanation check), recording dataset (script, labels, speaker recordings), rule-based effort/RPE word list |
 | Gabriel | Backend pipeline, phone app, home-PC/Tailscale deployment |
 
 ## Use of generative AI
