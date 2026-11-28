@@ -1,9 +1,11 @@
 """Write the human reason for a plan change. The numbers come from the rules, never the LLM."""
 import logging
 
+import httpx
+
 from ..planner.rules import RULES
 from ..schemas import PlanSuggestion
-from .client import LLMUnavailable, available, chat
+from .client import available, chat
 from .prompts import EXPLAIN_SYSTEM
 
 log = logging.getLogger(__name__)
@@ -52,7 +54,7 @@ def explain(plan: PlanSuggestion, cache_key: tuple | None = None) -> tuple[str, 
             text = chat(EXPLAIN_SYSTEM, user).strip().strip('"')
             if text:
                 result = (text, "llm")
-        except LLMUnavailable as e:
+        except httpx.HTTPError as e:
             log.warning("LLM explanation failed, using template: %s", e)
     if cache_key and result[1] == "llm":
         _cache[cache_key] = result

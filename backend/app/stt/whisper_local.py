@@ -5,7 +5,7 @@ import sys
 from functools import lru_cache
 from pathlib import Path
 
-from ..config import settings
+from ..config import WHISPER_COMPUTE_TYPE, WHISPER_MODEL
 
 log = logging.getLogger(__name__)
 
@@ -33,17 +33,13 @@ def _model():
     from faster_whisper import WhisperModel
 
     _add_cuda_dlls()
-    device = settings.whisper_device
-    if device in ("auto", "cuda"):
-        try:
-            m = WhisperModel(settings.whisper_model, device="cuda", compute_type=settings.whisper_compute_type)
-            log.info("Whisper %s on CUDA", settings.whisper_model)
-            return m
-        except Exception as e:  # no GPU / missing CUDA libs
-            if device == "cuda":
-                raise
-            log.warning("Whisper on CUDA failed (%s); using CPU", e)
-    return WhisperModel(settings.whisper_model, device="cpu", compute_type="int8")
+    try:
+        m = WhisperModel(WHISPER_MODEL, device="cuda", compute_type=WHISPER_COMPUTE_TYPE)
+        log.info("Whisper %s on CUDA", WHISPER_MODEL)
+        return m
+    except Exception as e:
+        log.warning("Whisper on CUDA failed (%s); using CPU", e)
+        return WhisperModel(WHISPER_MODEL, device="cpu", compute_type="int8")
 
 
 def warm_up() -> None:

@@ -1,8 +1,10 @@
 EXTRACT_SYSTEM = """You turn a gym-goer's spoken workout note into JSON.
 Return only fields from the schema. If a value is not said, use null (sets defaults to 1).
 "four sets of five" or "4 by 5" means sets=4, reps=5. "60 for 8" means weight=60, reps=8.
-"a grind", "barely got it" or "to failure" means RPE about 9.5. "hard" means about 8.5.
-"easy" means RPE about 6.5. If RPE is said as a number, use it.
+Effort scale (RPE): "a grind", "barely got it", "nothing left" or "to failure" means about 9.5.
+"hard", "tough", "heavy" or "a struggle" means about 8.5. "moderate", "solid" or "okay" means about 7.5.
+"easy", "light", "smooth" or "comfortable" means about 6.5. One rep left in the tank means 9, two left means 8.
+If RPE is said as a number, use it. If effort is not mentioned, rpe is null.
 Default unit is kg unless pounds/lbs is said. Bodyweight exercises have weight null.
 Put how the set felt (e.g. "last set was a grind") in notes, otherwise null.
 
