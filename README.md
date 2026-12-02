@@ -62,7 +62,7 @@ the RTX 4060 Ti; both together use about 5 of the 8 GB).
 
 ## How to use
 1. Open the app and pick who is lifting (or add a name and kg or lb).
-2. **Voice**: hold the orange button and say e.g. *"squats, four sets of five at 80, the last one was a grind"*.
+2. **Voice**: hold the mic button and say e.g. *"squats, four sets of five at 80, the last one was a grind"*.
    Let go. Check the card (exercise, sets, reps, weight, effort), fix anything wrong, tap **Save set**.
    The next-session plan for that lift appears with a short reason.
 3. **Manual**: pick the lift (it prefills from your plan), adjust with − / +, optionally tap an effort, **Save set**.

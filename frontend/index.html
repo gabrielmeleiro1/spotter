@@ -24,6 +24,7 @@
     <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
     <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
     <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
   </svg>
 
   <div class="app-frame">
@@ -39,7 +40,13 @@
         <a class="rail-tab" href="#you" data-tab="you"><svg class="icon"><use href="#i-user"/></svg>You</a>
       </nav>
       <section class="rail-library" aria-label="Your lifts">
-        <div class="rail-library-header"><span class="eyebrow">Your lifts</span><span class="rail-count" id="rail-count">0</span></div>
+        <div class="rail-library-header">
+          <span class="eyebrow">Your lifts</span>
+          <span class="rail-header-end">
+            <span class="rail-count" id="rail-count">0</span>
+            <button type="button" class="btn btn-ghost btn-icon btn-xs" data-open-lifts title="Add or manage lifts" aria-label="Add or manage lifts"><svg class="icon"><use href="#i-plus"/></svg></button>
+          </span>
+        </div>
         <div class="rail-library-list" id="rail-lifts"></div>
       </section>
       <div class="rail-bottom">
@@ -92,9 +99,13 @@
               </div>
               <p class="transcript" id="transcript"></p>
               <div class="fields">
-                <label class="field wide"><span class="field-label">Exercise</span>
-                  <span class="select-wrap"><select class="field-input" name="exercise_id" required></select><svg class="icon"><use href="#i-chev"/></svg></span>
-                </label>
+                <div class="field wide">
+                  <div class="field-head">
+                    <label class="field-label" for="confirm-ex">Exercise</label>
+                    <button type="button" class="field-action" id="voice-add-lift" data-open-lifts="voice">+ New lift</button>
+                  </div>
+                  <span class="select-wrap"><select class="field-input" id="confirm-ex" name="exercise_id" required></select><svg class="icon"><use href="#i-chev"/></svg></span>
+                </div>
                 <label class="field"><span class="field-label">Sets</span><input class="field-input mono" name="sets" type="number" inputmode="numeric" min="1" max="20" required></label>
                 <label class="field"><span class="field-label">Reps</span><input class="field-input mono" name="reps" type="number" inputmode="numeric" min="1" max="100" required></label>
                 <label class="field"><span class="field-label">Weight <span data-unit></span></span><input class="field-input mono" name="weight" type="number" inputmode="decimal" step="0.5" min="0" placeholder="BW"></label>
@@ -121,9 +132,13 @@
             </div>
 
             <form class="card manual" id="manual" autocomplete="off">
-              <label class="field"><span class="field-label">Exercise</span>
-                <span class="select-wrap"><select class="field-input" name="exercise_id" required></select><svg class="icon"><use href="#i-chev"/></svg></span>
-              </label>
+              <div class="field">
+                <div class="field-head">
+                  <label class="field-label" for="manual-ex">Exercise</label>
+                  <button type="button" class="field-action" data-open-lifts="manual">+ New lift</button>
+                </div>
+                <span class="select-wrap"><select class="field-input" id="manual-ex" name="exercise_id" required></select><svg class="icon"><use href="#i-chev"/></svg></span>
+              </div>
               <div class="steppers">
                 <div class="stepper" data-step="1" data-min="1" data-max="20">
                   <span class="field-label">Sets</span>
@@ -145,7 +160,7 @@
                   <span class="field-label">Weight <span data-unit></span></span>
                   <div class="stepper-ctl">
                     <button type="button" class="btn btn-secondary btn-icon" data-dec aria-label="Less weight"><svg class="icon"><use href="#i-minus"/></svg></button>
-                    <input class="field-input mono" name="weight" type="number" inputmode="decimal" step="0.5" min="0" value="20">
+                    <input class="field-input mono" name="weight" type="number" inputmode="decimal" step="0.5" min="0" value="20" placeholder="BW">
                     <button type="button" class="btn btn-secondary btn-icon" data-inc aria-label="More weight"><svg class="icon"><use href="#i-plus"/></svg></button>
                   </div>
                 </div>
@@ -227,6 +242,73 @@
         <button class="btn btn-primary" value="add">Add</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="lifts-sheet" class="sheet sheet-wide" aria-labelledby="lifts-sheet-h">
+    <div class="sheet-body">
+      <div class="sheet-head">
+        <span class="eyebrow" id="lifts-sheet-h">Lifts</span>
+        <button type="button" class="btn btn-ghost btn-icon btn-sm" data-close-lifts aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
+      </div>
+      <p class="sheet-note">Add custom lifts so Voice, Manual, and progression rules recognize them.</p>
+      <form class="lift-form" id="lift-form" autocomplete="off">
+        <input type="hidden" name="edit_id" value="">
+        <label class="field">
+          <span class="field-label">Lift name</span>
+          <input class="field-input" name="name" placeholder="e.g. Bulgarian split squat" maxlength="60" required>
+        </label>
+        <label class="field">
+          <span class="field-label">Spoken aliases <span class="field-opt">optional</span></span>
+          <input class="field-input" name="aliases" placeholder="e.g. split squat, bss" maxlength="160">
+          <span class="field-hint">Comma-separated nicknames you might say by voice.</span>
+        </label>
+        <div class="lift-form-row">
+          <label class="field">
+            <span class="field-label">Equipment</span>
+            <span class="select-wrap">
+              <select class="field-input" name="equipment">
+                <option value="barbell">Barbell</option>
+                <option value="dumbbell">Dumbbell</option>
+                <option value="cable">Cable</option>
+                <option value="machine">Machine</option>
+                <option value="kettlebell">Kettlebell</option>
+                <option value="body only">Bodyweight</option>
+                <option value="other">Other</option>
+              </select>
+              <svg class="icon"><use href="#i-chev"/></svg>
+            </span>
+          </label>
+          <label class="field">
+            <span class="field-label">Muscle group</span>
+            <span class="select-wrap">
+              <select class="field-input" name="muscle">
+                <option value="">Optional</option>
+                <option value="chest">Chest</option>
+                <option value="back">Back</option>
+                <option value="legs">Legs</option>
+                <option value="glutes">Glutes</option>
+                <option value="shoulders">Shoulders</option>
+                <option value="arms">Arms</option>
+                <option value="core">Core</option>
+              </select>
+              <svg class="icon"><use href="#i-chev"/></svg>
+            </span>
+          </label>
+        </div>
+        <div class="lift-form-actions">
+          <button type="button" class="btn btn-ghost" id="lift-cancel-edit" hidden>Cancel edit</button>
+          <button type="submit" class="btn btn-primary" id="lift-submit">Add lift</button>
+        </div>
+      </form>
+      <div class="lifts-section">
+        <div class="lifts-section-head"><span class="eyebrow">Custom lifts</span><span class="rail-count" id="custom-lifts-count">0</span></div>
+        <div class="lifts-list" id="custom-lifts-list"></div>
+      </div>
+      <details class="core-lifts">
+        <summary><span class="eyebrow" id="core-lifts-summary">14 built-in core lifts</span><svg class="icon"><use href="#i-chev"/></svg></summary>
+        <div class="lifts-list" id="core-lifts-list"></div>
+      </details>
+    </div>
   </dialog>
 
   <div class="notices" id="notices" aria-live="polite"></div>

@@ -1,4 +1,5 @@
 """FastAPI app: JSON API under /api plus the static phone UI from frontend/."""
+import json
 import logging
 import os
 import tempfile
@@ -13,13 +14,13 @@ from sqlmodel import Session, func, select
 from . import pipeline, stt
 from .config import FRONTEND_DIR, LLM_MODEL, WHISPER_MODEL
 from .db.database import get_session, init_db
-from .db.models import LoggedSet, User
+from .db.models import CustomExercise, LoggedSet, User
 from .db.models import Session as WorkoutSession
-from .exercises.matcher import by_id, exercises, name_of
+from .exercises.matcher import by_id, exercises, invalidate_cache, name_of, slug_id
 from .llm import client as llm
 from .llm.explainer import explain
 from .planner.rules import next_session
-from .schemas import LogResult, PlanSuggestion, SessionIn, SetEntry, SetIn, UserIn
+from .schemas import ExerciseIn, LogResult, PlanSuggestion, SessionIn, SetEntry, SetIn, UserIn
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("spotter")
@@ -48,16 +49,125 @@ app = FastAPI(title="Spotter", lifespan=lifespan)
 
 @app.get("/api/health")
 def health():
+    all_ex = exercises()
     return {
         "stt": {"model": WHISPER_MODEL, "ok": stt.available()},
         "llm": {"model": LLM_MODEL, "ok": llm.available()},
-        "exercises": len(exercises()),
+        "exercises": len(all_ex),
+        "custom_exercises": sum(1 for e in all_ex if e.get("custom")),
     }
+
+
+def _clean_list(items: list[str]) -> list[str]:
+    seen: set[str] = set()
+    out: list[str] = []
+    for raw in items:
+        s = raw.strip()
+        low = s.lower()
+        if s and low not in seen:
+            seen.add(low)
+            out.append(s)
+    return out
+
+
+_EQUIPMENT = {"barbell", "dumbbell", "cable", "machine", "kettlebell", "body only", "other"}
 
 
 @app.get("/api/exercises")
 def list_exercises():
     return exercises()
+
+
+@app.post("/api/exercises")
+def create_exercise(body: ExerciseIn, db: Session = Depends(get_session)):
+    """Add a custom lift so it works in Voice, Manual, matching, and next-session planning."""
+    name = body.name.strip()
+    if not name:
+        raise HTTPException(400, "Lift name is required.")
+    if any(e["name"].lower() == name.lower() for e in exercises()):
+        raise HTTPException(409, f"A lift named '{name}' already exists.")
+
+    base_id = slug_id(name)
+    ex_id = base_id
+    n = 2
+    existing_ids = by_id()
+    while ex_id in existing_ids:
+        ex_id = f"{base_id}_{n}"
+        n += 1
+
+    equipment = body.equipment.strip().lower() if body.equipment else "barbell"
+    if equipment not in _EQUIPMENT:
+        equipment = "other"
+    bodyweight = True if equipment == "body only" else bool(body.bodyweight)
+    aliases = [a for a in _clean_list(body.aliases) if a.lower() != name.lower()]
+    muscles = _clean_list(body.primary_muscles)
+
+    row = CustomExercise(
+        id=ex_id,
+        name=name,
+        aliases_json=json.dumps(aliases),
+        equipment=equipment,
+        primary_muscles_json=json.dumps(muscles),
+        bodyweight=bodyweight,
+    )
+    db.add(row)
+    db.commit()
+    invalidate_cache()
+    return by_id()[ex_id]
+
+
+@app.patch("/api/exercises/{exercise_id}")
+def update_exercise(exercise_id: str, body: ExerciseIn, db: Session = Depends(get_session)):
+    """Edit a custom lift's name, spoken aliases, equipment, muscles, or bodyweight flag."""
+    existing = by_id().get(exercise_id)
+    if existing and not existing.get("custom"):
+        raise HTTPException(400, "Built-in lifts cannot be edited.")
+    row = db.get(CustomExercise, exercise_id)
+    if not row:
+        raise HTTPException(404, "Lift not found.")
+
+    name = body.name.strip()
+    if not name:
+        raise HTTPException(400, "Lift name is required.")
+    if any(e["id"] != exercise_id and e["name"].lower() == name.lower() for e in exercises()):
+        raise HTTPException(409, f"A lift named '{name}' already exists.")
+
+    equipment = body.equipment.strip().lower() if body.equipment else "barbell"
+    if equipment not in _EQUIPMENT:
+        equipment = "other"
+    bodyweight = True if equipment == "body only" else bool(body.bodyweight)
+    aliases = [a for a in _clean_list(body.aliases) if a.lower() != name.lower()]
+    muscles = _clean_list(body.primary_muscles)
+
+    row.name = name
+    row.aliases_json = json.dumps(aliases)
+    row.equipment = equipment
+    row.primary_muscles_json = json.dumps(muscles)
+    row.bodyweight = bodyweight
+    db.add(row)
+    db.commit()
+    invalidate_cache()
+    return by_id()[exercise_id]
+
+
+@app.delete("/api/exercises/{exercise_id}")
+def delete_exercise(exercise_id: str, db: Session = Depends(get_session)):
+    """Delete a custom lift. Any logged sets keep their spoken name in history."""
+    existing = by_id().get(exercise_id)
+    if existing and not existing.get("custom"):
+        raise HTTPException(400, "Built-in lifts cannot be deleted.")
+    row = db.get(CustomExercise, exercise_id)
+    if not row:
+        raise HTTPException(404, "Lift not found.")
+
+    orphans = db.exec(select(LoggedSet).where(LoggedSet.exercise_id == exercise_id)).all()
+    for s in orphans:
+        s.exercise_id = None
+        db.add(s)
+    db.delete(row)
+    db.commit()
+    invalidate_cache()
+    return {"ok": True}
 
 
 # ---------- users & sessions (one user per lifter) ----------
@@ -104,6 +214,8 @@ def start_session(body: SessionIn, db: Session = Depends(get_session)):
 @app.post("/api/log/audio", response_model=LogResult)
 def log_audio(file: UploadFile):
     """Phone uploads a recorded clip; returns the parsed set for the confirm card."""
+    if not stt.available():
+        raise HTTPException(503, "Speech-to-text (faster-whisper) is not installed on this server.")
     suffix = Path(file.filename or "a.webm").suffix or ".webm"
     with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as f:
         f.write(file.file.read())
@@ -215,7 +327,7 @@ def user_stats(user_id: int, db: Session = Depends(get_session)):
     for x in rows:
         if x.exercise_id:
             progress.setdefault(x.exercise_id, []).append(
-                {"date": x.created_at.isoformat(), "weight": x.weight, "reps": x.reps, "sets": x.sets, "rpe": x.rpe})
+                {"date": x.created_at.isoformat(), "weight": x.weight, "unit": x.unit, "reps": x.reps, "sets": x.sets, "rpe": x.rpe})
 
     days = {x.created_at.date() for x in rows}
     return {

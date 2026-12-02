@@ -1,15 +1,72 @@
-"""Map a spoken exercise name to an exercise id from the open dataset (data/exercises/exercises.json)."""
+"""Map a spoken exercise name to an exercise id from the open dataset (data/exercises/exercises.json)
+plus any user-added custom lifts stored in SQLite."""
 import json
+import re
 from functools import lru_cache
 
 from rapidfuzz import fuzz, process
+from sqlalchemy.exc import OperationalError
+from sqlmodel import Session, select
 
 from ..config import EXERCISES_PATH
+from ..db import database
+from ..db.models import CustomExercise
+
+
+@lru_cache
+def _core_exercises() -> list[dict]:
+    items = json.loads(EXERCISES_PATH.read_text(encoding="utf-8"))
+    return [{**e, "custom": False} for e in items]
+
+
+def _custom_exercises() -> list[dict]:
+    try:
+        with Session(database.engine) as db:
+            rows = db.exec(select(CustomExercise).order_by(CustomExercise.name)).all()
+    except OperationalError:
+        return []
+    out: list[dict] = []
+    for r in rows:
+        try:
+            aliases = json.loads(r.aliases_json) if r.aliases_json else []
+        except json.JSONDecodeError:
+            aliases = []
+        try:
+            muscles = json.loads(r.primary_muscles_json) if r.primary_muscles_json else []
+        except json.JSONDecodeError:
+            muscles = []
+        out.append({
+            "id": r.id,
+            "name": r.name,
+            "dataset_name": r.name,
+            "aliases": [a for a in aliases if isinstance(a, str) and a.strip()],
+            "equipment": r.equipment or "other",
+            "primary_muscles": [m for m in muscles if isinstance(m, str) and m.strip()],
+            "secondary_muscles": [],
+            "level": None,
+            "bodyweight": bool(r.bodyweight),
+            "custom": True,
+        })
+    return out
+
+
+def slug_id(name: str) -> str:
+    """Turn a display name like 'Bulgarian split squat' into a stable id 'Custom_Bulgarian_Split_Squat'."""
+    parts = re.findall(r"[A-Za-z0-9]+", name.strip())
+    slug = "_".join(p.capitalize() for p in parts) or "Lift"
+    return f"Custom_{slug}"
+
+
+def invalidate_cache() -> None:
+    """Clear cached exercise lists after a custom lift is added, edited, or removed."""
+    exercises.cache_clear()
+    by_id.cache_clear()
+    _names.cache_clear()
 
 
 @lru_cache
 def exercises() -> list[dict]:
-    return json.loads(EXERCISES_PATH.read_text(encoding="utf-8"))
+    return [*_core_exercises(), *_custom_exercises()]
 
 
 @lru_cache
@@ -19,12 +76,14 @@ def by_id() -> dict[str, dict]:
 
 @lru_cache
 def _names() -> dict[str, str]:
-    """Every spoken form (display name, dataset name, aliases) -> exercise id."""
+    """Every spoken form (display name, dataset name, aliases) -> exercise id.
+    Built-in lifts are registered first so a custom alias never shadows a core lift."""
     out: dict[str, str] = {}
     for e in exercises():
         for n in [e["name"], e.get("dataset_name", ""), *e.get("aliases", [])]:
-            if n:
-                out[n.lower()] = e["id"]
+            key = (n or "").strip().lower()
+            if key:
+                out.setdefault(key, e["id"])
     return out
 
 

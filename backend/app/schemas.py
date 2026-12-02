@@ -38,6 +38,15 @@ class UserIn(BaseModel):
     unit: str = "kg"
 
 
+class ExerciseIn(BaseModel):
+    """Payload to create or update a custom lift."""
+    name: str
+    aliases: list[str] = []
+    equipment: str = "barbell"
+    primary_muscles: list[str] = []
+    bodyweight: bool = False
+
+
 class SessionIn(BaseModel):
     user_id: int
     mode: str = "voice"

@@ -46,3 +46,14 @@ class LoggedSet(SQLModel, table=True):
     edited_by_user: bool = False  # did the user correct the parse?
     log_seconds: float | None = None  # time to log, for evaluation
     created_at: datetime = Field(default_factory=_now)
+
+
+class CustomExercise(SQLModel, table=True):
+    """User-added lift stored in SQLite so data/exercises/exercises.json stays untouched for evals."""
+    id: str = Field(primary_key=True)
+    name: str = Field(index=True)
+    aliases_json: str = "[]"
+    equipment: str = "barbell"
+    primary_muscles_json: str = "[]"
+    bodyweight: bool = False
+    created_at: datetime = Field(default_factory=_now)

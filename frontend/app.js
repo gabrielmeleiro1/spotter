@@ -12,6 +12,7 @@ const state = {
   health: null,
   view: "voice",
   sessions: {},   // `${userId}:${mode}` -> {id, at}
+  plans: {},      // exercise_id -> latest PlanSuggestion for current user
   lastPlan: {},   // view -> plan shown in the side panel
   newUnit: "kg",
 };
@@ -105,6 +106,7 @@ async function openUserSheet() {
 
 function selectUser(u) {
   state.user = u;
+  state.plans = {};
   state.lastPlan = {};
   store.set("spotter.user", u);
   renderUser();
@@ -153,11 +155,23 @@ async function sessionId(mode) {
 function fillExerciseSelect(select, selectedId, spoken) {
   select.innerHTML = "";
   if (!selectedId) {
-    const o = new Option(spoken ? `“${spoken}” — pick the lift` : "Pick a lift", "");
+    const o = new Option(spoken ? `“${spoken}” — pick or add lift` : "Pick a lift", "");
     o.disabled = true; o.selected = true;
     select.append(o);
   }
-  for (const e of state.exercises) select.append(new Option(e.name, e.id, false, e.id === selectedId));
+  const custom = state.exercises.filter((e) => e.custom);
+  const core = state.exercises.filter((e) => !e.custom);
+  if (custom.length) {
+    const cg = document.createElement("optgroup");
+    cg.label = "Custom lifts";
+    for (const e of custom) cg.append(new Option(e.name, e.id, false, e.id === selectedId));
+    const bg = document.createElement("optgroup");
+    bg.label = "Core lifts";
+    for (const e of core) bg.append(new Option(e.name, e.id, false, e.id === selectedId));
+    select.append(cg, bg);
+  } else {
+    for (const e of core) select.append(new Option(e.name, e.id, false, e.id === selectedId));
+  }
 }
 
 function buildRpe(seg) {
@@ -237,13 +251,25 @@ async function deleteSet(id) {
   const all = await api(`/api/users/${state.user.id}/sets?limit=500`);
   const s = all.find((x) => x.id === id);
   await api(`/api/sets/${id}`, { method: "DELETE" });
+  if (s?.exercise_id) {
+    const plans = await api(`/api/users/${state.user.id}/plan`);
+    state.plans = Object.fromEntries(plans.map((p) => [p.exercise_id, p]));
+    const updated = state.plans[s.exercise_id] || null;
+    for (const v of ["voice", "manual"]) {
+      if (state.lastPlan[v]?.exercise_id === s.exercise_id) state.lastPlan[v] = updated;
+    }
+  }
   refresh();
   if (s) {
     notice("Set deleted", {
       label: "Undo",
       run: async () => {
         const { id: _id, created_at: _c, ...rest } = s;
-        await api("/api/sets", { json: rest });
+        const { plan } = await api("/api/sets", { json: rest });
+        if (plan) {
+          state.plans[plan.exercise_id] = plan;
+          if (state.view === "voice" || state.view === "manual") state.lastPlan[state.view] = plan;
+        }
         refresh();
       },
     });
@@ -272,6 +298,7 @@ async function renderToday(view) {
 async function saveSet(payload) {
   const body = { user_id: state.user.id, session_id: await sessionId(payload.mode), unit: unit(), ...payload };
   const { plan } = await api("/api/sets", { json: body });
+  if (plan) state.plans[plan.exercise_id] = plan;
   return plan;
 }
 
@@ -280,16 +307,17 @@ async function saveSet(payload) {
 async function renderRail() {
   renderStatus();
   const list = $("#rail-lifts");
-  if (!state.user) { list.innerHTML = '<p class="rail-empty">Pick a lifter.</p>'; $("#rail-count").textContent = "0"; return; }
+  if (!state.user) { state.plans = {}; list.innerHTML = '<p class="rail-empty">Pick a lifter.</p>'; $("#rail-count").textContent = "0"; return; }
   const plans = await api(`/api/users/${state.user.id}/plan`);
+  state.plans = Object.fromEntries(plans.map((p) => [p.exercise_id, p]));
   $("#rail-count").textContent = plans.length;
   list.innerHTML = plans.length
     ? plans.map((p) => `
-        <div class="rail-lift" title="${esc(p.explanation)}">
+        <button type="button" class="rail-lift" data-jump-lift="${esc(p.exercise_id)}" title="${esc(p.explanation)}">
           <span class="tile-mark">${esc(initials(p.exercise_name || p.exercise_id))}</span>
           <span class="rail-lift-text"><span class="rail-lift-title">${esc(p.exercise_name)}</span>
           <span class="rail-lift-sub">next ${p.next_sets}×${p.next_reps} @ ${esc(fmtWeight(p.next_weight, p.unit))}</span></span>
-        </div>`).join("")
+        </button>`).join("")
     : '<p class="rail-empty">Lifts you log show up here.</p>';
 }
 
@@ -430,13 +458,21 @@ function showConfirm(result) {
   f.sets.value = e.sets ?? "";
   f.reps.value = e.reps ?? "";
   f.weight.value = e.weight ?? "";
+  const uEl = $("[data-unit]", voice.card);
+  if (uEl) uEl.textContent = `(${e.unit || unit()})`;
   setRpe($("[data-rpe]", voice.card), e.rpe ?? null);
   $("#transcript").textContent = result.transcript;
   const llm = result.parser === "llm";
   $("#parser-badge").innerHTML = `<span class="dot ${llm ? "is-ok" : "is-warn"}"></span>${llm ? "Read by Qwen" : "Read by rules"}`;
+  const addBtn = $("#voice-add-lift");
+  if (addBtn) {
+    const unmatched = !result.exercise_id && e.exercise;
+    addBtn.textContent = unmatched ? `+ Add “${e.exercise}”` : "+ New lift";
+    addBtn.classList.toggle("is-accent", Boolean(unmatched));
+  }
   voice.card.hidden = false;
   voice.label.textContent = "Check the card";
-  setVoiceStatus(result.exercise_id ? "Fix anything that's wrong, then save." : "Pick the lift, then save.");
+  setVoiceStatus(result.exercise_id ? "Fix anything that's wrong, then save." : "Pick a lift or add it as a new lift, then save.");
   voice.card.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
@@ -473,7 +509,7 @@ voice.card.addEventListener("submit", async (e) => {
     || entry.weight !== (e0.weight ?? null) || entry.rpe !== (e0.rpe ?? null);
   try {
     const plan = await saveSet({
-      ...entry, mode: "voice", exercise_spoken: e0.exercise, notes: e0.notes, transcript: p.transcript,
+      ...entry, unit: e0.unit || unit(), mode: "voice", exercise_spoken: e0.exercise, notes: e0.notes, transcript: p.transcript,
       parser: p.parser, edited_by_user: edited,
       log_seconds: voice.startedAt ? (performance.now() - voice.startedAt) / 1000 : null,
     });
@@ -503,17 +539,22 @@ $$(".stepper", manual.form).forEach((st) => {
   $("[data-inc]", st).onclick = () => (input.value = clamp((Number(input.value) || 0) + step()));
 });
 
-manual.form.elements.exercise_id.addEventListener("change", async (e) => {
+manual.form.elements.exercise_id.addEventListener("change", (e) => {
   // Prefill with the plan for this lift, like Strong/Hevy show "previous".
-  if (!state.user || !e.target.value) return;
-  try {
-    const p = await api(`/api/users/${state.user.id}/plan/${encodeURIComponent(e.target.value)}`);
-    const f = manual.form.elements;
-    f.sets.value = p.next_sets; f.reps.value = p.next_reps; f.weight.value = p.next_weight ?? 0;
-    state.lastPlan.manual = p;
-  } catch {
-    state.lastPlan.manual = null; // first time on this lift
+  const id = e.target.value;
+  if (!state.user || !id) return;
+  const f = manual.form.elements;
+  const p = state.plans[id] || null;
+  if (p) {
+    f.sets.value = p.next_sets;
+    f.reps.value = p.next_reps;
+    f.weight.value = p.next_weight ?? "";
+  } else {
+    const ex = state.exercises.find((x) => x.id === id);
+    if (ex?.bodyweight) f.weight.value = "";
+    else if (f.weight.value === "") f.weight.value = "20";
   }
+  state.lastPlan.manual = p;
   renderSide("manual");
 });
 
@@ -596,7 +637,7 @@ async function renderYou() {
       return `<div class="row" style="grid-template-columns:auto minmax(0,1fr) auto">
         <span class="tile-mark">${esc(initials(exName(id)))}</span>
         <div class="row-text"><span class="row-title">${esc(exName(id))}</span>
-          <span class="row-sub mono">${pts.length} log${pts.length > 1 ? "s" : ""} · last ${last.sets}×${last.reps} @ ${esc(fmtWeight(last.weight))}</span></div>
+          <span class="row-sub mono">${pts.length} log${pts.length > 1 ? "s" : ""} · last ${last.sets}×${last.reps} @ ${esc(fmtWeight(last.weight, last.unit))}</span></div>
         ${sparkline(pts) || '<span class="row-sub">log again for a trend</span>'}</div>`;
     }).join("")
     : '<p class="empty">No lifts yet.</p>';
@@ -625,13 +666,194 @@ async function renderYou() {
 
 function renderSystem() {
   const h = state.health;
+  const customCount = state.exercises.filter((e) => e.custom).length;
+  const coreCount = state.exercises.length - customCount;
+  const exLabel = customCount ? `${coreCount} core · ${customCount} custom` : `${coreCount} core lifts`;
   $("#system").innerHTML = h ? `
     <div class="status-row"><span class="dot ${h.stt.ok ? "is-ok" : "is-error"}"></span><span>Speech to text</span><span>whisper ${esc(h.stt.model)}</span></div>
     <div class="status-row"><span class="dot ${h.llm.ok ? "is-ok" : "is-warn"}"></span><span>Language model</span><span>${h.llm.ok ? esc(h.llm.model) : "offline · rules + templates"}</span></div>
-    <div class="status-row"><span class="dot is-ok"></span><span>Exercises</span><span>${h.exercises} core lifts</span></div>
+    <div class="status-row"><span class="dot is-ok"></span><span>Exercises</span><span><button type="button" class="link-inline" data-open-lifts>${esc(exLabel)}</button></span></div>
     <div class="status-row"><span class="dot is-ok"></span><span>Host</span><span>${esc(location.host)}</span></div>`
     : '<div class="status-row"><span class="dot is-error"></span><span>Server unreachable</span><span></span></div>';
 }
+
+// ---------- custom lifts ----------
+
+const lifts = {
+  sheet: $("#lifts-sheet"),
+  form: $("#lift-form"),
+  cancelBtn: $("#lift-cancel-edit"),
+  submitBtn: $("#lift-submit"),
+  target: null,
+};
+
+const capFirst = (s) => (s ? s[0].toUpperCase() + s.slice(1) : "");
+
+function resetLiftForm(prefillName = "") {
+  const f = lifts.form.elements;
+  f.edit_id.value = "";
+  f.name.value = prefillName;
+  f.aliases.value = "";
+  f.equipment.value = "barbell";
+  f.muscle.value = "";
+  lifts.submitBtn.textContent = "Add lift";
+  lifts.cancelBtn.hidden = true;
+}
+
+function renderLiftsSheet() {
+  const custom = state.exercises.filter((e) => e.custom);
+  const core = state.exercises.filter((e) => !e.custom);
+  $("#custom-lifts-count").textContent = custom.length;
+  $("#custom-lifts-list").innerHTML = custom.length
+    ? custom.map((e) => {
+        const meta = [e.bodyweight ? "bodyweight" : e.equipment, ...(e.primary_muscles || [])].filter(Boolean);
+        if (e.aliases?.length) meta.push(`aka ${e.aliases.join(", ")}`);
+        return `
+          <div class="lift-item">
+            <span class="tile-mark">${esc(initials(e.name))}</span>
+            <div class="row-text">
+              <span class="row-title">${esc(e.name)}</span>
+              <span class="row-sub">${esc(meta.join(" · "))}</span>
+            </div>
+            <div class="lift-item-actions">
+              <button type="button" class="btn btn-ghost btn-icon btn-sm" data-edit-lift="${esc(e.id)}" aria-label="Edit ${esc(e.name)}">${icon("edit")}</button>
+              <button type="button" class="btn btn-ghost btn-icon btn-sm lift-item-del" data-del-lift="${esc(e.id)}" aria-label="Delete ${esc(e.name)}">${icon("x")}</button>
+            </div>
+          </div>`;
+      }).join("")
+    : '<p class="side-empty">No custom lifts yet. Add one above.</p>';
+
+  $("#core-lifts-summary").textContent = `${core.length} built-in core lifts`;
+  $("#core-lifts-list").innerHTML = core.map((e) => {
+    const meta = [e.bodyweight ? "bodyweight" : e.equipment, e.aliases?.length ? `aka ${e.aliases.join(", ")}` : ""].filter(Boolean);
+    return `
+      <div class="lift-item">
+        <span class="tile-mark">${esc(initials(e.name))}</span>
+        <div class="row-text">
+          <span class="row-title">${esc(e.name)}</span>
+          <span class="row-sub">${esc(meta.join(" · "))}</span>
+        </div>
+      </div>`;
+  }).join("");
+}
+
+async function reloadExercises({ selectManual = null, selectVoice = null } = {}) {
+  const curManual = selectManual ?? manual.form.elements.exercise_id.value;
+  const curVoice = selectVoice ?? voice.card.elements.exercise_id.value;
+  state.exercises = await api("/api/exercises");
+  fillExerciseSelect(manual.form.elements.exercise_id, state.exercises.some((e) => e.id === curManual) ? curManual : null);
+  if (!voice.card.hidden) {
+    const validVoice = state.exercises.some((e) => e.id === curVoice) ? curVoice : null;
+    fillExerciseSelect(voice.card.elements.exercise_id, validVoice, voice.parsed?.entry?.exercise);
+  }
+  renderLiftsSheet();
+}
+
+function openLiftsSheet(target = null, prefillName = "") {
+  lifts.target = target || null;
+  resetLiftForm(prefillName);
+  renderLiftsSheet();
+  lifts.sheet.showModal();
+  lifts.form.elements.name.focus();
+}
+
+$("[data-close-lifts]").addEventListener("click", () => lifts.sheet.close());
+lifts.cancelBtn.addEventListener("click", () => resetLiftForm());
+
+lifts.form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = lifts.form.elements;
+  const name = f.name.value.trim();
+  if (!name) return f.name.focus();
+  const editId = f.edit_id.value;
+  const aliases = f.aliases.value.split(",").map((s) => s.trim()).filter(Boolean);
+  const equipment = f.equipment.value || "barbell";
+  const payload = {
+    name,
+    aliases,
+    equipment,
+    primary_muscles: f.muscle.value ? [f.muscle.value] : [],
+    bodyweight: equipment === "body only",
+  };
+  try {
+    const saved = editId
+      ? await api(`/api/exercises/${encodeURIComponent(editId)}`, { method: "PATCH", json: payload })
+      : await api("/api/exercises", { json: payload });
+    const target = lifts.target;
+    await reloadExercises({
+      selectManual: !editId && target === "manual" ? saved.id : null,
+      selectVoice: !editId && target === "voice" ? saved.id : null,
+    });
+    refresh();
+    resetLiftForm();
+    if (!editId && target === "manual") {
+      manual.form.elements.exercise_id.dispatchEvent(new Event("change"));
+      lifts.sheet.close();
+    } else if (!editId && target === "voice" && !voice.card.hidden) {
+      const addBtn = $("#voice-add-lift");
+      if (addBtn) { addBtn.textContent = "+ New lift"; addBtn.classList.remove("is-accent"); }
+      setVoiceStatus("Fix anything that's wrong, then save.");
+      lifts.sheet.close();
+    }
+    notice(editId ? `Updated ${saved.name}` : `Added ${saved.name}`);
+  } catch (err) {
+    notice(err.message);
+  }
+});
+
+document.addEventListener("click", async (e) => {
+  const openBtn = e.target.closest("[data-open-lifts]");
+  if (openBtn) {
+    const target = openBtn.dataset.openLifts || null;
+    const prefill = target === "voice" && !voice.parsed?.exercise_id && voice.parsed?.entry?.exercise
+      ? capFirst(voice.parsed.entry.exercise)
+      : "";
+    openLiftsSheet(target, prefill);
+    return;
+  }
+  const jump = e.target.closest("[data-jump-lift]");
+  if (jump) {
+    const id = jump.dataset.jumpLift;
+    if (location.hash !== "#manual") location.hash = "#manual";
+    manual.form.elements.exercise_id.value = id;
+    manual.form.elements.exercise_id.dispatchEvent(new Event("change"));
+    return;
+  }
+  const editBtn = e.target.closest("[data-edit-lift]");
+  if (editBtn) {
+    const ex = state.exercises.find((x) => x.id === editBtn.dataset.editLift);
+    if (!ex) return;
+    const f = lifts.form.elements;
+    f.edit_id.value = ex.id;
+    f.name.value = ex.name;
+    f.aliases.value = (ex.aliases || []).join(", ");
+    f.equipment.value = ex.bodyweight ? "body only" : (ex.equipment || "other");
+    f.muscle.value = ex.primary_muscles?.[0] || "";
+    lifts.submitBtn.textContent = "Save changes";
+    lifts.cancelBtn.hidden = false;
+    lifts.sheet.scrollTop = 0;
+    f.name.focus();
+    return;
+  }
+  const delBtn = e.target.closest("[data-del-lift]");
+  if (delBtn) {
+    const id = delBtn.dataset.delLift;
+    const ex = state.exercises.find((x) => x.id === id);
+    try {
+      await api(`/api/exercises/${encodeURIComponent(id)}`, { method: "DELETE" });
+      if (lifts.form.elements.edit_id.value === id) resetLiftForm();
+      for (const v of ["voice", "manual"]) {
+        if (state.lastPlan[v]?.exercise_id === id) state.lastPlan[v] = null;
+      }
+      delete state.plans[id];
+      await reloadExercises();
+      refresh();
+      notice(ex ? `Deleted ${ex.name}` : "Lift deleted");
+    } catch (err) {
+      notice(err.message);
+    }
+  }
+});
 
 // ---------- routing ----------
 
