@@ -197,9 +197,9 @@ data/, docs/, tests/
 ## Task allocation
 | Member | Area |
 | --- | --- |
-| Aaron | TODO |
+| Aaron | Phone app UI (Voice / Manual / You tabs, hold-to-talk redesign), custom lifts management, personas |
 | Arya | Evaluation (WER, extraction accuracy, explanation check), recording dataset (script, labels, speaker recordings), rule-based effort/RPE word list |
-| Gabriel | Backend pipeline, phone app, home-PC/Tailscale deployment |
+| Gabriel | Backend pipeline (Whisper, Qwen extraction, rules planner, explainer), home-PC/Tailscale deployment, end-to-end testing |
 
 ## Use of generative AI
 - Development: Claude Code (Anthropic) helped write the 18 Nov backend, phone app and start scripts;
