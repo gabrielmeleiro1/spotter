@@ -1,7 +1,7 @@
 """Custom lifts: CRUD API, matcher + regex integration, and progression planning."""
 import pytest
 from fastapi.testclient import TestClient
-from sqlmodel import SQLModel, create_engine
+from sqlmodel import create_engine
 
 from backend.app import stt
 from backend.app.db import database

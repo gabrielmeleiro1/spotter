@@ -1,4 +1,4 @@
-/* Spotter — same design system as Orpheus: true neutral grays on a black frame,
+/* Spotter design system: true neutral grays on a black frame,
    white as the only accent, colour only for meaning, Geist + Geist Mono. */
 @font-face {
   font-family: "Geist";
@@ -219,7 +219,7 @@ a { color: inherit; text-decoration: none; }
 .recorder-status { color: var(--text-secondary); font-size: var(--text-base); line-height: var(--line-base); }
 .recorder-status.is-error { color: var(--negative); }
 
-/* Text-cell bars, like Orpheus: block glyphs on the mono grid. */
+/* Text-cell bars: block glyphs on the mono grid. */
 .pbar-ascii { font-family: var(--font-mono); font-variant-ligatures: none; letter-spacing: .14em; line-height: 1; white-space: nowrap; overflow: hidden; font-size: var(--text-sm); margin-top: var(--space-2); }
 .pbar-ascii .on { color: #fff; }
 .pbar-ascii .off { color: var(--gray-6); }
@@ -331,7 +331,7 @@ select option { background: var(--surface-2); }
 .how li { list-style: none; display: grid; grid-template-columns: 28px 1fr; color: var(--text); font-size: var(--text-md); line-height: var(--line-md); }
 .how li::before { counter-increment: step; content: counter(step, decimal-leading-zero); color: var(--text-tertiary); font-family: var(--font-mono); font-size: var(--text-sm); }
 
-/* ---------- rows (queue / chapters style) ---------- */
+/* ---------- rows (set lists and history) ---------- */
 .list-block:empty { display: none; }
 .rows { display: grid; gap: var(--space-half); }
 .row {

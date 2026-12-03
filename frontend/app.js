@@ -132,6 +132,12 @@ $("#user-form").addEventListener("submit", async (e) => {
   selectUser(u);
   $("#user-sheet").close();
 });
+// Enter in the name box would otherwise "click" the first submit button in the form, which is the close button.
+$("#user-form").elements.name.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  e.preventDefault();
+  $("#user-form").requestSubmit($('#user-form button[value="add"]'));
+});
 $("#user-sheet").addEventListener("cancel", (e) => { if (!state.user) e.preventDefault(); });
 
 function requireUser() {
@@ -331,6 +337,7 @@ async function renderStatus() {
     ]
     : [["is-error", "Server", "offline"]];
   $("#rail-status").innerHTML = rows.map(([c, a, b]) => `<div class="status-row"><span class="dot ${c}"></span><span>${a}</span><span>${b}</span></div>`).join("");
+  renderSystem(); // the You tab may have rendered before this fetch finished
 }
 
 // ---------- VOICE ----------
