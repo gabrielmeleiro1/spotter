@@ -22,7 +22,8 @@ The app has three tabs:
 | **Manual** | Keypad/stepper logging like Strong or Hevy. |
 | **You** | The individual view: next-session plan for every lift with a reason, progress, voice-vs-manual timing, history. |
 
-Each lifter has their own log and plan.
+Each lifter has their own log and plan. The app ships with 14 built-in core lifts; you can add your own
+(see **Custom lifts** below) and they work in Voice, Manual and the planner like the built-in ones.
 
 ## Requirements
 - Python 3.11+ (developed with 3.12)
@@ -60,6 +61,10 @@ The first voice log after start-up takes a few seconds while Whisper loads onto 
 call up to ~40 s while Qwen loads. After that a spoken set takes about 1 s (Whisper ≈ 0.5 s, Qwen ≈ 0.7 s on
 the RTX 4060 Ti; both together use about 5 of the 8 GB).
 
+To check everything is up, open http://localhost:8000/api/health. It should show `"ok": true` for both
+`stt` (Whisper) and `llm` (Qwen); `llm: false` means Ollama is off and the regex/template fallback is in use.
+Each saved set also records which parser read it (`parser = llm` or `rules`) in `data/spotter.db`.
+
 ## How to use
 1. Open the app and pick who is lifting (or add a name and kg or lb).
 2. **Voice**: hold the mic button and say e.g. *"squats, four sets of five at 80, the last one was a grind"*.
@@ -68,6 +73,10 @@ the RTX 4060 Ti; both together use about 5 of the 8 GB).
 3. **Manual**: pick the lift (it prefills from your plan), adjust with − / +, optionally tap an effort, **Save set**.
 4. **You**: your next session for every lift, why it changed, progress lines, how long logging took
    in each mode, and your full history (tap × to delete, with undo).
+5. **Custom lifts**: tap **+** next to *Your lifts* (or **+ New lift** on the Voice/Manual card). Give it a
+   name, the words you say for it (aliases, e.g. *"RDL"*), equipment, muscles and whether it is bodyweight.
+   Custom lifts can be edited or deleted; deleting one keeps its logged sets in your history.
+   Built-in lifts cannot be changed.
 
 Effort is RPE: 10 = nothing left, 9 = one rep left, 8 = two left. "A grind" is read as 9.5.
 
@@ -75,6 +84,16 @@ Effort is RPE: 10 = nothing left, 9 = one rep left, 8 = two left. "A grind" is r
 ```powershell
 & $HOME\.venvs\spotter\Scripts\python.exe -m pytest            # LLM test is skipped if Ollama is off
 ```
+
+## Troubleshooting
+- **`No module named backend.app.llm.extractor`** (or another file "missing"): if the repo sits in a synced
+  folder such as Google Drive, the sync client can rename a file to `name (1).py`. Run `git status`, then
+  `git restore <path>` to bring the original back and delete the copy.
+- **pytest `PermissionError` on `pytest-of-<user>`**: pass a different temp folder, e.g.
+  `pytest --basetemp $HOME\.pytest_tmp -p no:cacheprovider`.
+- **Phone shows "No speech heard"**: hold the button for the whole sentence and release after you finish.
+- **Phone link does not load**: Tailscale must be on for both the phone and the PC, and HTTPS/Serve must be
+  enabled once for the tailnet in the Tailscale admin console.
 
 ## Evaluation
 The evaluation has three parts:
@@ -153,7 +172,8 @@ backend/app/
   stt/             Whisper (faster-whisper), GPU with CPU fallback
   llm/             Ollama client, extractor (+ regex fallback), effort rules, explainer, prompts
   planner/rules.py deterministic progression rules
-  exercises/       fuzzy matching of spoken names to the dataset
+  exercises/       fuzzy matching of spoken names to the dataset and custom lifts
+  db/              SQLite models (users, sessions, logged sets, custom lifts)
 frontend/          phone web app (Voice / Manual / You)
 scripts/           start, seed exercises, download models
 eval/              wer.py, extraction_accuracy.py, explanation_check.py, outputs/
@@ -168,6 +188,8 @@ data/, docs/, tests/
 | 18 Nov 2026 | Working pipeline: exercise dataset, per-user log, LLM with regex fallback, plans with explanations |
 | 18 Nov 2026 | Phone app with Voice, Manual and You tabs; runs from the home PC over Tailscale HTTPS |
 | Weeks 10–11 | Record 99 sentences (4 speakers), label them, run WER, extraction, and synthetic explanation evaluation |
+| 2 Dec 2026 | Custom lifts, personas, UI fixes |
+| 3 Dec 2026 | Final version: full phone test over Tailscale with Whisper + Qwen3.5-2B on the home PC |
 | 7 Dec 2026 | Demo slides |
 | 9 / 11 Dec 2026 | Demo and results |
 | 23 Dec 2026 | Final report |
