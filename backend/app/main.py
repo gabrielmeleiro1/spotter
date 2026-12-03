@@ -223,6 +223,9 @@ def log_audio(file: UploadFile):
         result = pipeline.from_audio(f.name)
     except ValueError as e:
         raise HTTPException(422, f"Couldn't understand that set: {e}")
+    except Exception:
+        log.exception("Voice log failed")
+        raise HTTPException(422, "Couldn't read that recording. Try again, or log it in Manual.")
     finally:
         os.unlink(f.name)
     if not result.transcript:
@@ -249,7 +252,9 @@ def _plan(db: Session, user_id: int, exercise_id: str) -> PlanSuggestion | None:
         return None
     suggestion = next_session(exercise_id, history)
     suggestion.exercise_name = name_of(exercise_id)
-    suggestion.explanation, suggestion.explained_by = explain(suggestion, cache_key=(rows[0].id, suggestion.rule))
+    # Key on the plan's own numbers, not the row id: SQLite reuses the id of a deleted newest row.
+    key = suggestion.model_dump_json(exclude={"explanation", "explained_by"})
+    suggestion.explanation, suggestion.explained_by = explain(suggestion, cache_key=key)
     return suggestion
 
 

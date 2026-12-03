@@ -10,9 +10,9 @@ from .prompts import EXPLAIN_SYSTEM
 
 log = logging.getLogger(__name__)
 
-# Keyed by (newest logged set id, rule): the explanation only changes when a new set is logged, so
-# reloading the You page or the side panel does not re-ask the LLM. Only LLM texts are cached.
-_cache: dict[tuple, tuple[str, str]] = {}
+# Keyed by the plan (last session, rule and next numbers): the explanation only changes when the plan does,
+# so reloading the You page or the side panel does not re-ask the LLM. Only LLM texts are cached.
+_cache: dict[str, tuple[str, str]] = {}
 
 
 def _fmt(w: float | None, unit: str) -> str:
@@ -36,7 +36,7 @@ def template(plan: PlanSuggestion) -> str:
     }.get(plan.rule, RULES.get(plan.rule, ""))
 
 
-def explain(plan: PlanSuggestion, cache_key: tuple | None = None) -> tuple[str, str]:
+def explain(plan: PlanSuggestion, cache_key: str | None = None) -> tuple[str, str]:
     """Returns (text, source) where source is 'llm' or 'template'."""
     if cache_key and cache_key in _cache:
         return _cache[cache_key]
