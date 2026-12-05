@@ -59,6 +59,7 @@ def health():
 
 
 def _clean_list(items: list[str]) -> list[str]:
+    """Trim each item, drop blanks and case-insensitive duplicates, keep the first spelling and the order."""
     seen: set[str] = set()
     out: list[str] = []
     for raw in items:
@@ -152,7 +153,8 @@ def update_exercise(exercise_id: str, body: ExerciseIn, db: Session = Depends(ge
 
 @app.delete("/api/exercises/{exercise_id}")
 def delete_exercise(exercise_id: str, db: Session = Depends(get_session)):
-    """Delete a custom lift. Any logged sets keep their spoken name in history."""
+    """Delete a custom lift. Logged sets stay in history under their spoken name, but lose their exercise id,
+    so they no longer get a next-session plan."""
     existing = by_id().get(exercise_id)
     if existing and not existing.get("custom"):
         raise HTTPException(400, "Built-in lifts cannot be deleted.")

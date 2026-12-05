@@ -1,4 +1,4 @@
-"""Speech-to-text with faster-whisper on the local GPU (falls back to CPU)."""
+"""Speech-to-text with faster-whisper on an NVIDIA GPU via CUDA, falling back to CPU (e.g. on macOS)."""
 import logging
 import os
 import sys

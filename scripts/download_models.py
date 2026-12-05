@@ -13,7 +13,7 @@ from backend.app.config import LLM_MODEL, WHISPER_MODEL  # noqa: E402
 from backend.app.stt.whisper_local import _model  # noqa: E402
 
 print(f"Whisper {WHISPER_MODEL} ...")
-_model()  # downloads to the Hugging Face cache and loads it once (GPU if available)
+_model()  # downloads to the Hugging Face cache and loads it once (CUDA GPU if available, else CPU)
 
 if shutil.which("ollama"):
     print(f"Ollama {LLM_MODEL} ...")

@@ -1,4 +1,4 @@
-"""Regex fallback parser: no model needed, runs in CI."""
+"""Regex fallback parser: no model needed."""
 import pytest
 
 from backend.app.exercises.matcher import match

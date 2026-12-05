@@ -22,7 +22,7 @@ const RPE_HELP = {
   6: "Easy, 4+ reps left", 7: "3 reps left", 8: "2 reps left", 8.5: "Hard, 1–2 reps left",
   9: "1 rep left", 9.5: "A grind, maybe 1 left", 10: "Nothing left",
 };
-const SESSION_GAP_MS = 3 * 60 * 60 * 1000; // a new workout after 3 hours
+const SESSION_GAP_MS = 3 * 60 * 60 * 1000; // start a new workout after 3 hours without a logged set
 const CELLS = 28;
 
 // ---------- helpers ----------

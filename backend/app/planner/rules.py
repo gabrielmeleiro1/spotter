@@ -1,9 +1,10 @@
 """Deterministic, conservative progression rules. These decide the numbers; the LLM only explains them.
 
 Double progression: work up from BOTTOM_OF_RANGE to TOP_OF_RANGE reps at one weight, then add
-the smallest plate jump and start again at the bottom. Hard sets hold the weight, and two hard
-sessions in a row trigger a small deload. Spotter is not medical advice, so changes stay small: at most
-one plate jump or one rep per session, and reps never go past TOP_OF_RANGE.
+the smallest plate jump and start again at the bottom. A near-failure session (RPE >= GRIND_RPE) holds the
+weight, and two in a row at the same weight trigger a ~10% deload. Spotter is not medical advice, so increases
+stay small: at most one plate jump or one rep per session, and weighted lifts never go past TOP_OF_RANGE reps
+(bodyweight lifts have no weight to add, so their reps keep climbing).
 """
 from ..schemas import PlanSuggestion, SetEntry
 
@@ -11,8 +12,8 @@ INCREMENT = {"kg": 2.5, "lb": 5.0}
 DELOAD = 0.9  # 10% lighter after two grinds in a row
 TOP_OF_RANGE = 8
 BOTTOM_OF_RANGE = 5
-GRIND_RPE = 9.5        # at or above: "hard" (near failure), hold the weight
-EASY_ENOUGH_RPE = 8.5  # at or below (or no RPE given): reps to spare, weight may go up
+GRIND_RPE = 9.5        # at or above: near failure ("a grind"), hold the weight. Plain "hard" is 8.5, below this.
+EASY_ENOUGH_RPE = 8.5  # at or below (or no RPE given): reps to spare, weight may go up; RPE 9 only adds a rep
 
 RULES = {
     "hold_after_grind": "last session was near failure: keep the weight and reps",

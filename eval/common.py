@@ -35,8 +35,9 @@ def recorded_clips(split: str = "all") -> list[dict]:
 
 
 def normalise(text: str) -> str:
-    """Make Whisper output and the script comparable: '4 sets of 5, 80kg' == 'four sets of five at eighty kilos'
-    differ only in the words actually misheard. Numbers become digits, units one spelling, fillers go."""
+    """Make Whisper output and the script comparable, so WER counts only words that were actually misheard.
+    Numbers become digits, units get one spelling, '4x5' becomes '4 by 5', punctuation and fillers go:
+    'Four sets of five, 80kg' and 'four sets of five 80 kilos' both become '4 sets of 5 80 kilos'."""
     t = words_to_numbers(text.lower())
     t = re.sub(r"(\d)\s*(kgs?|kilos?|kilograms?)\b", r"\1 kilos", t)
     t = re.sub(r"(\d)\s*(lbs?|pounds?)\b", r"\1 pounds", t)

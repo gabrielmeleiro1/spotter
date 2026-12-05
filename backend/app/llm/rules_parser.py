@@ -35,7 +35,7 @@ def words_to_numbers(text: str) -> str:
     toks = re.findall(r"[a-z]+|\d+(?:\.\d+)?|[^\sa-z\d]", text.lower().replace("-", " "))
     out: list[str] = []
     val: float | None = None
-    last = ""  # kind of the previous token in the group: unit | ten | hundred | and
+    last = ""  # kind of the previous token in the group: unit | ten | hundred | and | point
 
     def flush():
         nonlocal val, last

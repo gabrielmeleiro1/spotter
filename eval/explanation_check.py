@@ -56,6 +56,8 @@ SCENARIOS: list[tuple[str, str, str, list[SetEntry]]] = [
 
 
 def _allowed_numbers(plan: PlanSuggestion) -> set[float]:
+    """Numbers an explanation may mention: the last and next session, plus the rule's own step
+    (the plate jump, one rep, or 'two sessions' and '10%' for a deload)."""
     last = plan.last or {}
     nums = {
         plan.next_sets, plan.next_reps, plan.next_weight,
