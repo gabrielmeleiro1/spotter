@@ -1,8 +1,8 @@
 """Effort (RPE) from a transcript, decided by rules rather than by the LLM.
 
-The dev split showed the small model applying the effort scale inconsistently ("pretty tough" -> 9.5) or
-dropping it, while mapping a word to a number is a plain lookup. So a spoken RPE number wins, then the
-word list below, and only then the LLM's own guess.
+Why: on the dev split the small model applied the effort scale inconsistently (e.g. "pretty tough" -> 9.5
+instead of 8.5) or left RPE out, while turning an effort word into a number only needs a lookup table.
+Order of precedence: a spoken RPE number, then the word list below, and only then the LLM's own guess.
 """
 import re
 
@@ -11,7 +11,8 @@ from .rules_parser import words_to_numbers
 # "RPE 8", "rpe 7 and a half", "R.P.E. 9", and Whisper's "RP, 7" (it often drops the E).
 _RPE_NUMBER = re.compile(r"\br\.?\s?p\.?\s?e?\.?[\s,:-]*(\d+(?:\.\d+)?)(\s+and\s+a\s+half)?\b")
 
-# Explicit effort word list ("okay"/"ok" omitted because it is usually filler like "okay so, bench...").
+# Effort words -> RPE, checked top to bottom (the first match wins). "okay"/"ok" are left out on purpose:
+# people usually say them as filler ("okay so, bench..."), not to describe the set.
 _WORDS = [
     (r"\b(grind|grinder|ground out|barely|failed|failure|to failure|all i had|max effort|nearly died)\b", 9.5),
     (r"\b(hard|tough|heavy|difficult|struggl\w*)\b", 8.5),

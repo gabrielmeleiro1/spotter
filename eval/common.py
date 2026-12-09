@@ -8,7 +8,9 @@ from backend.app.llm.rules_parser import words_to_numbers
 from backend.app.schemas import SetEntry
 
 OUTPUTS = EVAL_OUTPUTS_DIR
-AUDIO_EXT = {".webm", ".m4a", ".mp4", ".ogg", ".opus", ".aac", ".wav", ".flac", ".mp3", ".aiff"}  # .opus: WhatsApp
+# Audio files in data/recordings that count as clips. The current set is .flac and .ogg; the rest are
+# formats phones and chat apps commonly produce (.opus is how WhatsApp saves voice notes).
+AUDIO_EXT = {".webm", ".m4a", ".mp4", ".ogg", ".opus", ".aac", ".wav", ".flac", ".mp3", ".aiff"}
 FIELDS = ["exercise", "sets", "reps", "weight", "unit", "rpe"]
 RPE_TOLERANCE = 0.5  # effort words are fuzzy: "hard" may fairly be 8 or 9
 FILLERS = {"um", "uh", "erm", "hmm", "ah"}
