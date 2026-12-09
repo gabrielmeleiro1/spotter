@@ -71,6 +71,7 @@ def _clean_list(items: list[str]) -> list[str]:
     return out
 
 
+# Equipment a custom lift may have (names as in the exercise dataset); anything else is stored as "other".
 _EQUIPMENT = {"barbell", "dumbbell", "cable", "machine", "kettlebell", "body only", "other"}
 
 
@@ -218,6 +219,9 @@ def log_audio(file: UploadFile):
     """Phone uploads a recorded clip; returns the parsed set for the confirm card."""
     if not stt.available():
         raise HTTPException(503, "Speech-to-text (faster-whisper) is not installed on this server.")
+    # Save the upload to a temp file Whisper can open by name, keeping its extension (Safari sends .m4a,
+    # most other browsers .webm) so the decoder knows the format. delete=False keeps the file after the
+    # `with` block closes it; the finally block below removes it.
     suffix = Path(file.filename or "a.webm").suffix or ".webm"
     with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as f:
         f.write(file.file.read())
@@ -254,7 +258,8 @@ def _plan(db: Session, user_id: int, exercise_id: str) -> PlanSuggestion | None:
         return None
     suggestion = next_session(exercise_id, history)
     suggestion.exercise_name = name_of(exercise_id)
-    # Key on the plan's own numbers, not the row id: SQLite reuses the id of a deleted newest row.
+    # Cache the explanation by the plan's numbers, not by the newest row's id: SQLite reuses the id of a
+    # deleted newest row, so an id key could return the old row's explanation for a different set.
     key = suggestion.model_dump_json(exclude={"explanation", "explained_by"})
     suggestion.explanation, suggestion.explained_by = explain(suggestion, cache_key=key)
     return suggestion

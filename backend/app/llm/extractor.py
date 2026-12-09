@@ -25,7 +25,8 @@ def llm_schema() -> dict:
 
 
 def extract(transcript: str) -> SetEntry:
-    """LLM only, no fallback. Raises on HTTP errors or JSON that does not validate."""
+    """Parse with the LLM, then decide RPE with the effort rules. No fallback: raises httpx.HTTPError if
+    Ollama fails, or ValidationError if the reply does not fit SetEntry. The evaluation calls this directly."""
     raw = chat(EXTRACT_SYSTEM, transcript, json_schema=llm_schema())
     entry = SetEntry.model_validate_json(raw)
     entry.rpe = resolve_rpe(transcript, entry.rpe)  # the model reads the set; rules map effort words to RPE
@@ -33,7 +34,8 @@ def extract(transcript: str) -> SetEntry:
 
 
 def extract_with_fallback(transcript: str) -> tuple[SetEntry, str]:
-    """Returns (entry, parser) where parser is 'llm' or 'rules'."""
+    """What the app uses: the LLM when Ollama is up, otherwise (or if it fails) the regex parser.
+    Returns (entry, parser) where parser is 'llm' or 'rules'. Raises ValueError if neither finds a rep count."""
     if available():
         try:
             return extract(transcript), "llm"

@@ -8,6 +8,8 @@ from .stt import transcribe
 
 
 def from_audio(audio_path: str) -> LogResult:
+    """Parse one recorded clip into a card for the user to check. Nothing is saved here.
+    timings: 'stt' is Whisper; 'extract' is the LLM (or regex) parse plus exercise matching."""
     t0 = time.perf_counter()
     transcript = transcribe(audio_path)
     t1 = time.perf_counter()

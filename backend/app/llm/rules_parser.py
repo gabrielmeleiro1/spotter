@@ -80,8 +80,8 @@ def words_to_numbers(text: str) -> str:
     return re.sub(r"(\d) \. (\d)", r"\1.\2", s)
 
 
-_W = r"(\d+(?:\.\d+)?)"
-_UNIT = r"(kg|kgs|kilo|kilos|kilogram|kilograms|lb|lbs|pound|pounds)"
+_W = r"(\d+(?:\.\d+)?)"  # a number, e.g. 5 or 82.5 (spoken numbers are turned into digits first)
+_UNIT = r"(kg|kgs|kilo|kilos|kilogram|kilograms|lb|lbs|pound|pounds)"  # every unit spelling we accept
 
 
 def parse(transcript: str, default_unit: str = "kg") -> SetEntry:
@@ -120,9 +120,9 @@ def parse(transcript: str, default_unit: str = "kg") -> SetEntry:
         m = re.search(rf"{_W}\s*sets?", t)
         if m:
             sets = int(float(m.group(1)))
-    if weight is None and reps is not None:  # "squat 100 for 5" without "at"
+    if weight is None and reps is not None:  # "squat 100 for 5": a weight with no "at" or unit
         m = re.search(rf"\s{_W}\s", t)
-        if m and float(m.group(1)) > 20:
+        if m and float(m.group(1)) > 20:  # a leftover number this big is a load, not a set or rep count
             weight = float(m.group(1))
 
     if re.search(r"\bbody ?weight\b", t):

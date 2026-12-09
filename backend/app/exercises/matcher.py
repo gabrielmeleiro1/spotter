@@ -15,15 +15,17 @@ from ..db.models import CustomExercise
 
 @lru_cache
 def _core_exercises() -> list[dict]:
+    """The built-in lifts from exercises.json (read once; the file never changes while the app runs)."""
     items = json.loads(EXERCISES_PATH.read_text(encoding="utf-8"))
     return [{**e, "custom": False} for e in items]
 
 
 def _custom_exercises() -> list[dict]:
+    """User-added lifts from SQLite, in the same shape as the built-in ones."""
     try:
         with Session(database.engine) as db:
             rows = db.exec(select(CustomExercise).order_by(CustomExercise.name)).all()
-    except OperationalError:
+    except OperationalError:  # table not created yet (e.g. eval scripts that never start the app)
         return []
     out: list[dict] = []
     for r in rows:
@@ -93,7 +95,8 @@ def name_of(exercise_id: str | None) -> str | None:
 
 
 def match(spoken: str, min_score: int = 75) -> tuple[str | None, float]:
-    """Return (exercise_id, confidence 0-1). Exact alias first, then fuzzy."""
+    """Return (exercise_id, confidence 0-1). An exact name or alias scores 1.0; otherwise the closest fuzzy
+    match is used if it scores at least min_score out of 100, else the id is None."""
     names = _names()
     key = (spoken or "").lower().strip()
     if not names or not key:
@@ -105,7 +108,8 @@ def match(spoken: str, min_score: int = 75) -> tuple[str | None, float]:
 
 
 def find_in_text(text: str) -> str | None:
-    """Longest alias that appears in a free-text transcript (used by the rules parser)."""
+    """The longest exercise name or alias found as a whole word in a transcript, returned as that text
+    (not an id). Longest wins so "front squat" beats "squat". Used by the regex parser."""
     t = f" {text.lower()} "
     hits = [n for n in _names() if f" {n} " in t or f" {n}," in t or f" {n}." in t]
     return max(hits, key=len) if hits else None
