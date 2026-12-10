@@ -16,13 +16,15 @@ _cache: dict[str, tuple[str, str]] = {}
 
 
 def _fmt(w: float | None, unit: str) -> str:
+    """80.0, "kg" -> "80 kg"; no weight -> "bodyweight"."""
     if w is None:
         return "bodyweight"
     return f"{w:g} {unit}"
 
 
 def template(plan: PlanSuggestion) -> str:
-    """Deterministic explanation, used when the LLM is off or its call fails (and as a reference in the report)."""
+    """Fixed-wording explanation, used when the LLM is off or its call fails.
+    eval/explanation_check.py also saves it next to the LLM text for comparison."""
     last = plan.last or {}
     lw = _fmt(last.get("weight"), plan.unit)
     nw = _fmt(plan.next_weight, plan.unit)
@@ -33,11 +35,13 @@ def template(plan: PlanSuggestion) -> str:
         "add_rep": f"You did {did}. Stay at {nw} and aim for one more rep ({plan.next_reps}) per set.",
         "bodyweight_add_rep": f"You did {did}. Add a rep per set ({plan.next_reps}) before adding any load.",
         "deload": f"The last two sessions were both grinds, so drop to {nw} for a lighter week and build back up.",
-    }.get(plan.rule, RULES.get(plan.rule, ""))
+    }.get(plan.rule, RULES.get(plan.rule, ""))  # unknown rule: fall back to its one-line description
 
 
 def explain(plan: PlanSuggestion, cache_key: str | None = None) -> tuple[str, str]:
-    """Returns (text, source) where source is 'llm' or 'template'."""
+    """Returns (text, source) where source is 'llm' or 'template'.
+    With a cache_key, an LLM answer is reused for the same plan; template answers are not cached,
+    so the LLM is tried again once it is back."""
     if cache_key and cache_key in _cache:
         return _cache[cache_key]
     result = (template(plan), "template")

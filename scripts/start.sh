@@ -15,5 +15,6 @@ if command -v tailscale >/dev/null && tailscale serve --bg --https=443 8000 >/de
   URL="https://$(tailscale status --json | python3 -c 'import json,sys;print(json.load(sys.stdin)["Self"]["DNSName"].rstrip("."))')"
 fi
 
+# Listen on localhost only: Tailscale serve forwards phone traffic to it, so the API is not open on the LAN.
 echo; echo "  Spotter: http://localhost:8000   phone: $URL"; echo
 exec "$PY" -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000

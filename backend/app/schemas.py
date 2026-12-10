@@ -24,13 +24,14 @@ class SetEntry(BaseModel):
 
 
 class LogResult(BaseModel):
+    """What /api/log/audio returns: the parsed card for the user to check before it is saved."""
     transcript: str
     entry: SetEntry
     exercise_id: str | None = None
     exercise_name: str | None = None
-    confidence: float | None = None
+    confidence: float | None = None  # exercise match score 0-1 (1.0 = exact name or alias)
     parser: str = "llm"  # llm | rules
-    timings: dict[str, float] = {}
+    timings: dict[str, float] = {}  # seconds per step: "stt" (Whisper), "extract" (parse + matching)
 
 
 class UserIn(BaseModel):

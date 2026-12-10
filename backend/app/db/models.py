@@ -49,7 +49,8 @@ class LoggedSet(SQLModel, table=True):
 
 
 class CustomExercise(SQLModel, table=True):
-    """User-added lift stored in SQLite so data/exercises/exercises.json stays untouched for evals."""
+    """A lift the user added. Kept in SQLite, not in data/exercises/exercises.json, so the built-in list
+    (which the evaluation uses) never changes."""
     id: str = Field(primary_key=True)
     name: str = Field(index=True)
     aliases_json: str = "[]"

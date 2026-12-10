@@ -1,8 +1,8 @@
 """Build data/exercises/exercises.json from the open free-exercise-db dataset.
 
 Source: https://github.com/yuhonas/free-exercise-db (Unlicense / public domain).
-We keep only the core lifts used in v1, plus their muscles and equipment, and add
-the spoken names / gym slang people actually say ("bench", "OHP", "RDL").
+We keep only the core lifts listed in CORE below, with their muscles and equipment, and add
+the spoken names and gym slang people actually say ("bench", "OHP", "RDL").
 
 Usage:
     python scripts/seed_exercises.py

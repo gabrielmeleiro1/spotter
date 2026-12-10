@@ -25,6 +25,7 @@ PARSERS = {"llm": extract, "rules": lambda text: parse(text, default_unit="kg")}
 
 
 def load_rows(source: str, split: str) -> list[dict]:
+    """Items to parse, each with a "text" field: the script sentence itself, or Whisper's transcript of it."""
     if source == "reference":
         return [{**r, "speaker": "script", "text": r["reference_text"]} for r in load_script(split)]
     path = OUTPUTS / f"transcripts_{split}.jsonl"
@@ -36,6 +37,7 @@ def load_rows(source: str, split: str) -> list[dict]:
 
 
 def run(parser: str, rows: list[dict]) -> list[dict]:
+    """Parse every item with one parser and score each field against its label. One result row per item."""
     out = []
     for r in rows:
         t0 = time.perf_counter()
@@ -52,6 +54,7 @@ def run(parser: str, rows: list[dict]) -> list[dict]:
 
 
 def report(parser: str, results: list[dict]) -> None:
+    """Print per-field accuracy, all-fields accuracy and accuracy per script category."""
     n = len(results)
     name = f"LLM ({LLM_MODEL})" if parser == "llm" else "Regex baseline"
     print(f"\n{name}: {n} items, median {sorted(r['seconds'] for r in results)[n // 2]:.2f}s each")

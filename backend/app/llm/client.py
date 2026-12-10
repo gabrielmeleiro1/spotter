@@ -5,6 +5,7 @@ import httpx
 
 from ..config import LLM_MODEL, LLM_TIMEOUT, OLLAMA_URL
 
+# Last health check: ok is None until the first check; checked is its time.time().
 _status = {"ok": None, "checked": 0.0}
 
 
@@ -16,6 +17,7 @@ def available(max_age: float = 30) -> bool:
         r = httpx.get(f"{OLLAMA_URL}/api/tags", timeout=0.5)
         r.raise_for_status()
         models = [m["name"] for m in r.json().get("models", [])]
+        # Ollama lists models with a tag ("qwen3.5:2b"); also accept "name:<any tag>" when LLM_MODEL has none.
         ok = any(m == LLM_MODEL or m.startswith(LLM_MODEL + ":") for m in models)
     except httpx.HTTPError:
         ok = False
