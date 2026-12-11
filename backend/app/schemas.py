@@ -106,6 +106,8 @@ class WorkoutLift(BaseModel):
 
 class WorkoutSummary(BaseModel):
     """What the lifter sees after ending a workout: what they did, and the full plan for next time."""
+    id: int | None = None  # set once saved to the account
+    saved_at: str | None = None
     started_at: str
     ended_at: str
     minutes: int

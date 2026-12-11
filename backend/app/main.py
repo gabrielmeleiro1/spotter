@@ -14,7 +14,7 @@ from sqlmodel import Session, func, select
 from . import pipeline, stt
 from .config import FRONTEND_DIR, LLM_MODEL, WHISPER_MODEL
 from .db.database import get_session, init_db
-from .db.models import CustomExercise, LoggedSet, User
+from .db.models import CustomExercise, LoggedSet, User, WorkoutPlan
 from .db.models import Session as WorkoutSession
 from .exercises.matcher import by_id, exercises, invalidate_cache, name_of, slug_id
 from .llm import client as llm
@@ -321,9 +321,8 @@ def plan_one(user_id: int, exercise_id: str, db: Session = Depends(get_session))
     return plan
 
 
-@app.post("/api/workouts/end", response_model=WorkoutSummary)
-def end_workout(body: WorkoutEndIn, db: Session = Depends(get_session)):
-    """The lifter is done: summarise every set logged in these sessions and plan the whole next workout.
+def _summarise(db: Session, body: WorkoutEndIn) -> tuple[WorkoutSummary, list[int]]:
+    """Summarise every set logged in these sessions and plan the whole next workout.
     Each lift gets the same rules and LLM explanation as the per-set plan. The overview line is built from
     the rules only: in testing, the 2B model's whole-workout summaries got lifts and directions wrong."""
     user = _user(db, body.user_id)
@@ -345,7 +344,55 @@ def end_workout(body: WorkoutEndIn, db: Session = Depends(get_session)):
         unit=user.unit, lifts=lifts, totals=workout.totals(lifts), next_session=plans,
         overview=workout.overview_template(lifts, plans, user.unit),
     )
+    return summary, sorted(s.id for s in sessions)
+
+
+def _saved(row: WorkoutPlan) -> WorkoutSummary:
+    summary = WorkoutSummary.model_validate_json(row.summary_json)
+    summary.id, summary.saved_at = row.id, row.created_at.isoformat()
     return summary
+
+
+@app.post("/api/workouts/end", response_model=WorkoutSummary)
+def review_workout(body: WorkoutEndIn, db: Session = Depends(get_session)):
+    """Finish workout: a review of the workout and its plan. Nothing is saved until the lifter ends it."""
+    return _summarise(db, body)[0]
+
+
+@app.post("/api/workouts", response_model=WorkoutSummary)
+def save_workout(body: WorkoutEndIn, db: Session = Depends(get_session)):
+    """End workout: save the workout and the next-session plan to the lifter's account.
+    Ending the same sessions again (e.g. after logging one more set) replaces the saved plan."""
+    summary, session_ids = _summarise(db, body)
+    key = json.dumps(session_ids)
+    row = db.exec(select(WorkoutPlan).where(WorkoutPlan.user_id == body.user_id,
+                                            WorkoutPlan.session_ids_json == key)).first()
+    if row:
+        row.summary_json = summary.model_dump_json()
+    else:
+        row = WorkoutPlan(user_id=body.user_id, session_ids_json=key, summary_json=summary.model_dump_json())
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return _saved(row)
+
+
+@app.get("/api/users/{user_id}/workouts", response_model=list[WorkoutSummary])
+def list_workouts(user_id: int, limit: int = 20, db: Session = Depends(get_session)):
+    """Saved workouts and their next-session plans, newest first."""
+    _user(db, user_id)
+    rows = db.exec(select(WorkoutPlan).where(WorkoutPlan.user_id == user_id)
+                   .order_by(WorkoutPlan.created_at.desc(), WorkoutPlan.id.desc()).limit(limit)).all()
+    return [_saved(r) for r in rows]
+
+
+@app.get("/api/users/{user_id}/workouts/latest", response_model=WorkoutSummary)
+def latest_workout(user_id: int, db: Session = Depends(get_session)):
+    """The plan to follow next time: the most recently saved workout."""
+    saved = list_workouts(user_id, limit=1, db=db)
+    if not saved:
+        raise HTTPException(404, "No saved workout yet.")
+    return saved[0]
 
 
 @app.get("/api/users/{user_id}/stats")

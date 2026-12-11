@@ -90,3 +90,36 @@ def test_end_workout_rejects_empty_or_foreign_sessions(client):
                                    "exercise_spoken": "squat", "sets": 1, "reps": 5, "weight": 100})
     # B cannot summarise A's session
     assert client.post("/api/workouts/end", json={"user_id": b, "session_ids": [sa]}).status_code == 404
+
+
+def test_end_workout_saves_plan_to_account(client):
+    uid = client.post("/api/users", json={"name": "Ana"}).json()["id"]
+    sid = client.post("/api/sessions", json={"user_id": uid}).json()["id"]
+    assert client.get(f"/api/users/{uid}/workouts/latest").status_code == 404
+
+    def log(reps):
+        client.post("/api/sets", json={"user_id": uid, "session_id": sid, "exercise_id": "Barbell_Squat",
+                                       "exercise_spoken": "squat", "sets": 3, "reps": reps, "weight": 100})
+
+    log(5)
+    assert client.get(f"/api/users/{uid}/workouts").json() == []  # reviewing alone saves nothing
+    client.post("/api/workouts/end", json={"user_id": uid, "session_ids": [sid]})
+    assert client.get(f"/api/users/{uid}/workouts").json() == []
+
+    saved = client.post("/api/workouts", json={"user_id": uid, "session_ids": [sid]}).json()
+    assert saved["id"] and saved["saved_at"]
+    assert [(p["exercise_id"], p["next_reps"]) for p in saved["next_session"]] == [("Barbell_Squat", 6)]
+
+    latest = client.get(f"/api/users/{uid}/workouts/latest").json()
+    assert latest["id"] == saved["id"] and latest["next_session"] == saved["next_session"]
+
+    # Ending the same workout again (after one more set) updates the saved plan instead of adding a second one
+    log(6)
+    again = client.post("/api/workouts", json={"user_id": uid, "session_ids": [sid]}).json()
+    assert again["id"] == saved["id"] and again["totals"]["sets"] == 6
+    assert len(client.get(f"/api/users/{uid}/workouts").json()) == 1
+
+    # Another lifter cannot save this workout or see the plan
+    other = client.post("/api/users", json={"name": "Ben"}).json()["id"]
+    assert client.post("/api/workouts", json={"user_id": other, "session_ids": [sid]}).status_code == 404
+    assert client.get(f"/api/users/{other}/workouts").json() == []

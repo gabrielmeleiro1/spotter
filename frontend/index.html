@@ -186,7 +186,7 @@
 
           <div class="you-grid">
             <div>
-              <div class="section-head"><span class="eyebrow">Next session</span><span class="section-note">Rules pick the numbers. The model explains why.</span><button type="button" class="link-inline" id="last-workout-btn" hidden>Last workout plan</button></div>
+              <div class="section-head"><span class="eyebrow">Next session</span><span class="section-note">Rules pick the numbers. The model explains why.</span><button type="button" class="link-inline" id="last-workout-btn" hidden>Next workout plan</button></div>
               <div class="rows" id="plans"></div>
 
               <div class="section-head"><span class="eyebrow">History</span></div>
@@ -230,7 +230,7 @@
     <div class="sheet-body">
       <div class="sheet-head">
         <div class="workout-head">
-          <span class="eyebrow" id="workout-sheet-h">Workout complete</span>
+          <span class="eyebrow" id="workout-sheet-h">Workout review</span>
           <span class="workout-when mono" id="workout-when"></span>
         </div>
         <button type="button" class="btn btn-ghost btn-icon btn-sm" data-workout-close aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
@@ -240,6 +240,20 @@
         <button type="button" class="btn btn-ghost" data-workout-close>Keep logging</button>
         <button type="button" class="btn btn-primary" data-workout-done>End workout</button>
       </div>
+    </div>
+  </dialog>
+
+  <dialog id="next-sheet" class="sheet sheet-wide workout-sheet" aria-labelledby="next-sheet-h">
+    <div class="sheet-body">
+      <div class="sheet-head">
+        <div class="workout-head">
+          <span class="eyebrow" id="next-sheet-h">Your next session</span>
+          <span class="workout-when" id="next-when"></span>
+        </div>
+        <button type="button" class="btn btn-ghost btn-icon btn-sm" data-next-close aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
+      </div>
+      <div id="next-body"></div>
+      <button type="button" class="btn btn-primary btn-block" data-next-close>Done</button>
     </div>
   </dialog>
 
