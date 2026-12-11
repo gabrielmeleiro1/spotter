@@ -14,6 +14,7 @@ const state = {
   sessions: {},   // `${userId}:${mode}` -> {id, at}
   plans: {},      // exercise_id -> latest PlanSuggestion for current user
   lastPlan: {},   // view -> plan shown in the side panel
+  pendingWorkout: null, // summary shown in the workout sheet, kept once the lifter ends the workout
   newUnit: "kg",
 };
 
@@ -222,8 +223,10 @@ function planBlock(p, heading = "Next time") {
 
 const HOW = {
   voice: ["Hold the button.", "Say the lift, sets × reps and weight, e.g. “squats, four sets of five at 80”.",
-    "Add how it felt: easy, hard, a grind.", "Let go, check the card and save."],
-  manual: ["Pick the lift. It fills in from your plan.", "Adjust sets, reps and weight.", "Tap an effort if you want.", "Save set."],
+    "Add how it felt: easy, hard, a grind.", "Let go, check the card and save.",
+    "Done for the day? Tap Finish workout."],
+  manual: ["Pick the lift. It fills in from your plan.", "Adjust sets, reps and weight.", "Tap an effort if you want.", "Save set.",
+    "Done for the day? Tap Finish workout."],
 };
 
 // The side panel only shows a plan; when there is none it stays empty and the page uses one column.
@@ -295,10 +298,12 @@ async function renderToday(view) {
   const today = new Date().toDateString();
   const todays = sets.filter((s) => toDate(s.created_at).toDateString() === today);
   meta.textContent = todays.length ? `${todays.length} today` : "";
-  slot.innerHTML = todays.length
+  const ids = workoutSessionIds();
+  const current = sets.filter((s) => s.session_id != null && ids.includes(s.session_id));
+  slot.innerHTML = (current.length ? workoutBar(current) : "") + (todays.length
     ? `<div class="section-head"><span class="eyebrow">Today</span><span class="section-note mono">${todays.reduce((a, s) => a + s.sets, 0)} sets</span></div>
        <div class="rows">${todays.map(setRow).join("")}</div>`
-    : "";
+    : "");
 }
 
 async function saveSet(payload) {
@@ -307,6 +312,132 @@ async function saveSet(payload) {
   if (plan) state.plans[plan.exercise_id] = plan;
   return plan;
 }
+
+// ---------- end of workout ----------
+
+// Sessions of the workout in progress: this lifter's voice and manual sessions that have not timed out.
+function workoutSessionIds() {
+  if (!state.user) return [];
+  return ["voice", "manual"]
+    .map((m) => state.sessions[`${state.user.id}:${m}`])
+    .filter((s) => s && Date.now() - s.at < SESSION_GAP_MS)
+    .map((s) => s.id);
+}
+
+function workoutBar(current) {
+  const lifts = new Set(current.map((s) => s.exercise_id || s.exercise_spoken)).size;
+  const first = current.reduce((a, s) => (toDate(s.created_at) < toDate(a.created_at) ? s : a));
+  return `
+    <div class="workout-bar">
+      <span class="tile-mark is-live">${icon("bar")}</span>
+      <div class="row-text"><span class="row-title">Workout in progress</span>
+        <span class="row-sub mono">${lifts} lift${lifts === 1 ? "" : "s"} · ${current.reduce((a, s) => a + s.sets, 0)} sets · since ${hhmm(first.created_at)}</span></div>
+      <button type="button" class="btn btn-primary btn-sm" data-finish-workout>${icon("check")}Finish workout</button>
+    </div>`;
+}
+
+// How next time differs from last time, as a short coloured badge.
+function changeBadge(p) {
+  const last = p.last || {};
+  const dw = p.next_weight != null && last.weight != null ? p.next_weight - last.weight : 0;
+  const dr = (p.next_reps ?? 0) - (last.reps ?? 0);
+  if (dw > 0) return `<span class="delta is-up">+${fmtNum(dw)} ${esc(p.unit)}</span>`;
+  if (dw < 0) return `<span class="delta is-down">−${fmtNum(-dw)} ${esc(p.unit)}</span>`;
+  if (dr > 0) return `<span class="delta is-up">+${dr} rep${dr === 1 ? "" : "s"}</span>`;
+  return '<span class="delta is-hold">hold</span>';
+}
+
+const entryText = (e) => `${e.sets}×${e.reps} @ ${fmtWeight(e.weight, e.unit)}${e.rpe ? ` · RPE ${fmtNum(e.rpe)}` : ""}`;
+
+function renderWorkout(w, { ended = false } = {}) {
+  const start = toDate(w.started_at);
+  const day = start.toLocaleDateString([], { weekday: "long", day: "numeric", month: "short" });
+  $("#workout-sheet-h").textContent = ended ? "Last workout" : "Workout complete";
+  $("#workout-when").textContent = `${day} · ${hhmm(w.started_at)}–${hhmm(w.ended_at)} · ${w.minutes} min`;
+  $("#workout-actions").hidden = ended;
+
+  const t = w.totals;
+  const vol = t.volume >= 10000 ? `${(t.volume / 1000).toFixed(1)}k` : t.volume;
+  const stats = [[t.lifts, "Lifts"], [t.sets, "Sets"], [t.reps, "Reps"], [vol, `Volume (${w.unit})`]]
+    .map(([b, s]) => `<div class="stat"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
+
+  const plans = w.next_session.map((p, i) => `
+    <div class="next-item">
+      <span class="row-num">${String(i + 1).padStart(2, "0")}</span>
+      <div class="row-text">
+        <span class="row-title">${esc(p.exercise_name || p.exercise_id)}</span>
+        <span class="row-sub why">${esc(p.explanation)}</span>
+      </div>
+      <div class="next-end">
+        <span class="next-numbers">${p.next_sets} × ${p.next_reps}</span>
+        <span class="row-sub mono">${esc(fmtWeight(p.next_weight, p.unit))}</span>
+        ${changeBadge(p)}
+      </div>
+    </div>`).join("");
+  const unplanned = w.lifts.filter((lf) => !lf.exercise_id).map((lf) => lf.exercise_name);
+
+  const done = w.lifts.map((lf) => `
+    <div class="done-item">
+      <div class="row-text"><span class="row-title">${esc(lf.exercise_name)}</span>
+        <span class="row-sub mono">${lf.entries.map((e) => esc(entryText(e))).join("<br>")}</span></div>
+      <span class="row-sub mono">${lf.volume ? `${esc(fmtNum(lf.volume))} ${esc(w.unit)}` : "BW"}</span>
+    </div>`).join("");
+
+  $("#workout-body").innerHTML = `
+    <div class="stats stats-compact">${stats}</div>
+    <div class="workout-overview">
+      <p>${esc(w.overview)}</p>
+    </div>
+    <div class="section-head"><span class="eyebrow">Next session</span><span class="section-note">Rules pick the numbers</span></div>
+    ${plans ? `<div class="next-list">${plans}</div>` : '<p class="empty">No recognised lifts to plan. Pick a lift on each set to get a plan.</p>'}
+    ${unplanned.length ? `<p class="sheet-note">Not planned (no matching lift): ${esc(unplanned.join(", "))}.</p>` : ""}
+    <div class="section-head"><span class="eyebrow">What you did</span></div>
+    <div class="done-list">${done}</div>`;
+}
+
+async function finishWorkout(btn) {
+  if (!requireUser()) return;
+  const label = btn.innerHTML;
+  btn.disabled = true;
+  btn.textContent = "Planning next session…";
+  try {
+    const w = await api("/api/workouts/end", { json: { user_id: state.user.id, session_ids: workoutSessionIds() } });
+    state.pendingWorkout = w;
+    renderWorkout(w);
+    $("#workout-sheet").showModal();
+  } catch (err) {
+    notice(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = label;
+  }
+}
+
+// Ending closes this lifter's sessions, so the next set starts a new workout, and keeps the plan for the You page.
+function endWorkout() {
+  const w = state.pendingWorkout;
+  if (w) store.set(`spotter.lastWorkout.${state.user.id}`, w);
+  for (const m of ["voice", "manual"]) delete state.sessions[`${state.user.id}:${m}`];
+  store.set("spotter.sessions", state.sessions);
+  state.pendingWorkout = null;
+  state.lastPlan = {};
+  $("#workout-sheet").close();
+  notice("Workout ended. Your plan is on the You page.");
+  refresh();
+}
+
+document.addEventListener("click", (e) => {
+  const fin = e.target.closest("[data-finish-workout]");
+  if (fin) finishWorkout(fin);
+});
+$$("[data-workout-close]").forEach((b) => b.addEventListener("click", () => $("#workout-sheet").close()));
+$("[data-workout-done]").addEventListener("click", endWorkout);
+$("#last-workout-btn").addEventListener("click", () => {
+  const w = state.user && store.get(`spotter.lastWorkout.${state.user.id}`);
+  if (!w) return;
+  renderWorkout(w, { ended: true });
+  $("#workout-sheet").showModal();
+});
 
 // ---------- rail ----------
 
@@ -610,9 +741,11 @@ async function renderYou() {
     $("#you-meta").textContent = "";
     $("#stats").innerHTML = $("#plans").innerHTML = $("#progress").innerHTML = $("#compare").innerHTML = "";
     $("#history").innerHTML = '<p class="empty">Pick who is lifting to see a plan.</p>';
+    $("#last-workout-btn").hidden = true;
     return;
   }
   $("#you-h").textContent = state.user.name;
+  $("#last-workout-btn").hidden = !store.get(`spotter.lastWorkout.${state.user.id}`);
   $("#you-meta").textContent = unit();
   const [stats, plans, sets] = await Promise.all([
     api(`/api/users/${state.user.id}/stats`),

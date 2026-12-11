@@ -84,3 +84,33 @@ class PlanSuggestion(BaseModel):
     explanation: str = ""  # filled by the LLM explainer (or a template if the LLM is off)
     explained_by: str = "template"  # llm | template
     last: dict | None = None  # the session the plan is based on
+
+
+class WorkoutEndIn(BaseModel):
+    """The phone ends a workout: the sessions it logged into (voice and/or manual)."""
+    user_id: int
+    session_ids: list[int]
+
+
+class WorkoutLift(BaseModel):
+    """Everything logged for one lift in the finished workout, in the order it was logged."""
+    exercise_id: str | None
+    exercise_name: str
+    entries: list[dict]  # {sets, reps, weight, unit, rpe} per logged entry
+    total_sets: int
+    total_reps: int
+    volume: float  # sum of weight x sets x reps (bodyweight counts as 0)
+    top_weight: float | None
+    max_rpe: float | None
+
+
+class WorkoutSummary(BaseModel):
+    """What the lifter sees after ending a workout: what they did, and the full plan for next time."""
+    started_at: str
+    ended_at: str
+    minutes: int
+    unit: str
+    lifts: list[WorkoutLift]
+    totals: dict[str, float]  # lifts, entries, sets, reps, volume
+    next_session: list[PlanSuggestion]  # one per matched lift, in the order they were done
+    overview: str = ""  # one-paragraph summary of the whole plan, built from the rules (see planner.workout)
