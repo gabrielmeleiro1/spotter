@@ -199,6 +199,41 @@ function setRpe(seg, v) {
 
 const getRpe = (seg) => (seg.dataset.value ? Number(seg.dataset.value) : null);
 
+// ---------- plate calculator ----------
+
+// Standard Olympic bar and the plates most gyms have, heaviest first.
+const BAR = { kg: 20, lb: 45 };
+const PLATES = { kg: [25, 20, 15, 10, 5, 2.5, 1.25], lb: [45, 35, 25, 10, 5, 2.5] };
+
+const isBarbell = (exId) => state.exercises.find((e) => e.id === exId)?.equipment === "barbell";
+
+// Plates to load on each side of the bar, heaviest first. Works in hundredths so 1.25 adds up exactly.
+// Returns null when the weight is below the bar; `rest` is what the plates cannot make (per side).
+function platesPerSide(weight, u) {
+  const bar = BAR[u] ?? BAR.kg;
+  if (weight == null || weight < bar) return null;
+  let left = Math.round(((weight - bar) / 2) * 100);
+  const plates = [];
+  for (const p of PLATES[u] ?? PLATES.kg) {
+    const step = Math.round(p * 100);
+    while (left >= step) { plates.push(p); left -= step; }
+  }
+  return { bar, plates, rest: left / 100 };
+}
+
+// "Per side: 25 · 5 · 1.25" as plate chips, for barbell lifts only. Empty string otherwise.
+function plateLine(exId, weight, u) {
+  if (!isBarbell(exId)) return "";
+  const r = platesPerSide(weight, u);
+  if (!r) return "";
+  const chips = r.plates.length
+    ? r.plates.map((p) => `<span class="plate" data-size="${PLATES[u]?.indexOf(p) ?? 0}">${fmtNum(p)}</span>`).join("")
+    : '<span class="plates-empty">empty bar</span>';
+  const rest = r.rest ? `<span class="plates-rest">+${fmtNum(r.rest)} ${esc(u)} each side not possible</span>` : "";
+  return `<span class="plates" title="${fmtNum(r.bar)} ${esc(u)} bar">
+    <span class="plates-label">Per side</span>${chips}${rest}</span>`;
+}
+
 function planBlock(p, heading = "Next time") {
   const w = p.next_weight == null ? "bodyweight" : `${fmtNum(p.next_weight)} ${p.unit}`;
   const last = p.last || {};
@@ -208,6 +243,7 @@ function planBlock(p, heading = "Next time") {
       <span class="eyebrow">${esc(heading)}</span>
       <span class="plan-lift">${esc(p.exercise_name || p.exercise_id)}</span>
       <div class="plan-numbers">${p.next_sets} × ${p.next_reps} <small>@ ${esc(w)}</small></div>
+      ${plateLine(p.exercise_id, p.next_weight, p.unit)}
       <p class="plan-why">${esc(p.explanation)}</p>
       <div class="plan-meta">
         <span class="tag">${esc(p.rule.replaceAll("_", " "))}</span>
@@ -468,6 +504,7 @@ function showConfirm(result) {
   const uEl = $("[data-unit]", voice.card);
   if (uEl) uEl.textContent = `(${e.unit || unit()})`;
   setRpe($("[data-rpe]", voice.card), e.rpe ?? null);
+  renderVoicePlates();
   $("#transcript").textContent = result.transcript;
   const llm = result.parser === "llm";
   $("#parser-badge").innerHTML = `<span class="dot ${llm ? "is-ok" : "is-warn"}"></span>${llm ? "Read by Qwen" : "Read by rules"}`;
@@ -482,6 +519,14 @@ function showConfirm(result) {
   setVoiceStatus(result.exercise_id ? "Fix anything that's wrong, then save." : "Pick a lift or add it as a new lift, then save.");
   voice.card.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
+
+function renderVoicePlates() {
+  const f = voice.card.elements;
+  const w = Number(f.weight.value);
+  $("#voice-plates").innerHTML = w > 0 ? plateLine(f.exercise_id.value, w, voice.parsed?.entry?.unit || unit()) : "";
+}
+voice.card.elements.weight.addEventListener("input", renderVoicePlates);
+voice.card.elements.exercise_id.addEventListener("change", renderVoicePlates);
 
 function resetVoice() {
   voice.card.hidden = true;
@@ -538,13 +583,20 @@ const markManualStart = () => { manual.startedAt ??= performance.now(); };
 manual.form.addEventListener("pointerdown", markManualStart, true);
 manual.form.addEventListener("focusin", markManualStart);
 
+function renderManualPlates() {
+  const f = manual.form.elements;
+  const w = Number(f.weight.value);
+  $("#manual-plates").innerHTML = w > 0 ? plateLine(f.exercise_id.value, w, unit()) : "";
+}
+
 $$(".stepper", manual.form).forEach((st) => {
   const input = $("input", st);
   const step = () => Number(st.dataset.step);
   const clamp = (v) => Math.min(Number(st.dataset.max), Math.max(Number(st.dataset.min), v));
-  $("[data-dec]", st).onclick = () => (input.value = clamp((Number(input.value) || 0) - step()));
-  $("[data-inc]", st).onclick = () => (input.value = clamp((Number(input.value) || 0) + step()));
+  $("[data-dec]", st).onclick = () => { input.value = clamp((Number(input.value) || 0) - step()); renderManualPlates(); };
+  $("[data-inc]", st).onclick = () => { input.value = clamp((Number(input.value) || 0) + step()); renderManualPlates(); };
 });
+manual.form.elements.weight.addEventListener("input", renderManualPlates);
 
 manual.form.elements.exercise_id.addEventListener("change", (e) => {
   // Prefill with the plan for this lift, like Strong/Hevy show "previous".
@@ -563,6 +615,7 @@ manual.form.elements.exercise_id.addEventListener("change", (e) => {
   }
   state.lastPlan.manual = p;
   renderSide("manual");
+  renderManualPlates();
 });
 
 manual.form.addEventListener("submit", async (e) => {
@@ -632,6 +685,7 @@ async function renderYou() {
           <span class="row-num">${String(i + 1).padStart(2, "0")}</span>
           <div class="row-text"><span class="row-title">${esc(p.exercise_name)}</span>
             <span class="row-sub why">${esc(p.explanation)}</span>
+            ${plateLine(p.exercise_id, p.next_weight, p.unit)}
             <span class="plan-meta" style="margin-top:8px"><span class="tag">${esc(p.rule.replaceAll("_", " "))}</span><span class="tag">${p.explained_by === "llm" ? "qwen" : "template"}</span></span></div>
           <span class="row-end">${p.next_sets} × ${p.next_reps} · ${esc(fmtWeight(p.next_weight, p.unit))}</span>
         </div>`).join("")

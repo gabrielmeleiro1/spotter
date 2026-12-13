@@ -373,6 +373,22 @@ select option { background: var(--surface-2); }
 .system { display: grid; gap: var(--space-2); }
 .system .status-row { font-size: var(--text-base); }
 
+/* ---------- plate calculator ---------- */
+.plates-slot:empty { display: none; }
+.plates { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1); font-size: var(--text-sm); color: var(--text-tertiary); }
+.row-text .plates { margin-top: var(--space-1-5); }
+.plates-label { margin-right: var(--space-1); }
+.plate {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 22px; padding: 0 var(--space-1-5);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-xs); background: var(--surface-3);
+  color: var(--text); font-family: var(--font-mono); font-size: 11px; font-variant-numeric: tabular-nums;
+}
+/* Heavier plates read bigger, so the bar can be loaded at a glance. */
+.plate[data-size="0"], .plate[data-size="1"] { height: 28px; background: var(--surface-active); }
+.plate[data-size="2"], .plate[data-size="3"] { height: 25px; }
+.plates-empty, .plates-rest { font-family: var(--font-mono); font-size: 11px; }
+.plates-rest { color: var(--warning); }
+
 /* ---------- sheet & notices ---------- */
 .sheet {
   margin: auto; width: min(440px, calc(100% - 32px)); max-height: calc(100dvh - 32px); border: 0; border-radius: var(--radius-lg); padding: 0;
