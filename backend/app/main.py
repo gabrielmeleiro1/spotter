@@ -14,7 +14,7 @@ from sqlmodel import Session, func, select
 from . import pipeline, stt
 from .config import FRONTEND_DIR, LLM_MODEL, WHISPER_MODEL
 from .db.database import get_session, init_db
-from .db.models import CustomExercise, LoggedSet, User
+from .db.models import CustomExercise, LoggedSet, SetDetail, User
 from .db.models import Session as WorkoutSession
 from .exercises.matcher import by_id, exercises, invalidate_cache, name_of, slug_id
 from .llm import client as llm
@@ -241,6 +241,20 @@ def log_audio(file: UploadFile):
 
 # ---------- sets & plans ----------
 
+def _set_reps(db: Session, ids: list[int]) -> dict[int, list[int]]:
+    """Per-set reps for these logged sets, for the ones that have them."""
+    if not ids:
+        return {}
+    rows = db.exec(select(SetDetail).where(SetDetail.logged_set_id.in_(ids))).all()
+    return {d.logged_set_id: json.loads(d.reps_json) for d in rows}
+
+
+def _with_set_reps(db: Session, rows: list[LoggedSet]) -> list[dict]:
+    """Logged sets as JSON, each with `set_reps` (None when every set hit the same reps)."""
+    detail = _set_reps(db, [r.id for r in rows])
+    return [{**r.model_dump(), "set_reps": detail.get(r.id)} for r in rows]
+
+
 def _history(db: Session, user_id: int, exercise_id: str, limit: int = 5) -> tuple[list[SetEntry], list[LoggedSet]]:
     """Last `limit` logged sets for one lift, newest first, as planner inputs plus the raw rows."""
     rows = db.exec(
@@ -271,12 +285,15 @@ def save_set(body: SetIn, db: Session = Depends(get_session)):
     _user(db, body.user_id)
     if body.exercise_id and body.exercise_id not in by_id():
         raise HTTPException(400, "unknown exercise_id")
-    item = LoggedSet(**body.model_dump())
+    item = LoggedSet(**body.model_dump(exclude={"set_reps"}))
     db.add(item)
     db.commit()
     db.refresh(item)
+    if body.set_reps:
+        db.add(SetDetail(logged_set_id=item.id, reps_json=json.dumps(body.set_reps)))
+        db.commit()
     plan = _plan(db, body.user_id, item.exercise_id) if item.exercise_id else None
-    return {"set": item, "plan": plan}
+    return {"set": _with_set_reps(db, [item])[0], "plan": plan}
 
 
 @app.delete("/api/sets/{set_id}")
@@ -284,6 +301,8 @@ def delete_set(set_id: int, db: Session = Depends(get_session)):
     item = db.get(LoggedSet, set_id)
     if not item:
         raise HTTPException(404, "set not found")
+    if detail := db.get(SetDetail, set_id):
+        db.delete(detail)
     db.delete(item)
     db.commit()
     return {"ok": True}
@@ -292,10 +311,11 @@ def delete_set(set_id: int, db: Session = Depends(get_session)):
 @app.get("/api/users/{user_id}/sets")
 def list_sets(user_id: int, limit: int = 100, db: Session = Depends(get_session)):
     _user(db, user_id)
-    return db.exec(
+    rows = db.exec(
         select(LoggedSet).where(LoggedSet.user_id == user_id)
         .order_by(LoggedSet.created_at.desc(), LoggedSet.id.desc()).limit(limit)
     ).all()
+    return _with_set_reps(db, rows)
 
 
 @app.get("/api/users/{user_id}/plan")

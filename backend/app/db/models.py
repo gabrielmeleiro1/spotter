@@ -58,3 +58,10 @@ class CustomExercise(SQLModel, table=True):
     primary_muscles_json: str = "[]"
     bodyweight: bool = False
     created_at: datetime = Field(default_factory=_now)
+
+
+class SetDetail(SQLModel, table=True):
+    """Reps of each set, when they were not all the same (e.g. 5, 5, 5, 4 for a 4x5).
+    Kept in its own table so existing databases need no migration: init_db creates it if missing."""
+    logged_set_id: int = Field(foreign_key="loggedset.id", primary_key=True)
+    reps_json: str  # one number per set, in order
