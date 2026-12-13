@@ -315,15 +315,26 @@ async function saveSet(payload) {
 const rest = { bar: $("#rest-bar"), end: 0, total: 0, timer: null, set: null };
 const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
-function restSeconds() {
-  return 120;
+// Common strength-training guidance: heavy low-rep work needs the longest rest, light or bodyweight work
+// the shortest, and a near-failure set gets an extra minute. The lifter can still adjust it with -30/+30.
+function restSeconds(set) {
+  const heavy = set.weight != null && set.reps <= 5;
+  const light = set.weight == null || set.reps >= 12;
+  const base = heavy ? 180 : light ? 90 : 120;
+  return base + (set.rpe != null && set.rpe >= 9 ? 60 : 0);
+}
+
+function restReason(set) {
+  const kind = set.weight != null && set.reps <= 5 ? "heavy set" : set.weight == null ? "bodyweight set"
+    : set.reps >= 12 ? "light set" : "moderate set";
+  return set.rpe != null && set.rpe >= 9 ? `${kind}, near failure` : kind;
 }
 
 function startRest(set) {
   rest.set = set;
   rest.total = restSeconds(set);
   rest.end = Date.now() + rest.total * 1000;
-  $("#rest-sub").textContent = `After ${exName(set.exercise_id, set.exercise_spoken)} · ${set.sets} × ${set.reps}`;
+  $("#rest-sub").textContent = `After ${exName(set.exercise_id, set.exercise_spoken)} ${set.sets} × ${set.reps} · ${restReason(set)}`;
   showRestBar(true);
   rest.bar.classList.remove("is-done");
   clearInterval(rest.timer);
