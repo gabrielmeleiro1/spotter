@@ -305,8 +305,65 @@ async function saveSet(payload) {
   const body = { user_id: state.user.id, session_id: await sessionId(payload.mode), unit: unit(), ...payload };
   const { plan } = await api("/api/sets", { json: body });
   if (plan) state.plans[plan.exercise_id] = plan;
+  startRest(body);
   return plan;
 }
+
+// ---------- rest timer ----------
+// Starts when a set is saved. Counts down from an end time, so it stays right if the phone sleeps.
+
+const rest = { bar: $("#rest-bar"), end: 0, total: 0, timer: null, set: null };
+const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+
+function restSeconds() {
+  return 120;
+}
+
+function startRest(set) {
+  rest.set = set;
+  rest.total = restSeconds(set);
+  rest.end = Date.now() + rest.total * 1000;
+  $("#rest-sub").textContent = `After ${exName(set.exercise_id, set.exercise_spoken)} · ${set.sets} × ${set.reps}`;
+  showRestBar(true);
+  rest.bar.classList.remove("is-done");
+  clearInterval(rest.timer);
+  rest.timer = setInterval(tickRest, 250);
+  tickRest();
+}
+
+function tickRest() {
+  const left = Math.max(0, Math.ceil((rest.end - Date.now()) / 1000));
+  $("#rest-left").textContent = mmss(left);
+  $("#rest-progress").style.transform = `scaleX(${rest.total ? 1 - left / rest.total : 1})`;
+  if (left === 0) finishRest();
+}
+
+function finishRest() {
+  clearInterval(rest.timer);
+  rest.bar.classList.add("is-done");
+  $("#rest-left").textContent = "Go";
+  setTimeout(() => { if (rest.bar.classList.contains("is-done")) showRestBar(false); }, 8000);
+}
+
+function stopRest() {
+  clearInterval(rest.timer);
+  showRestBar(false);
+}
+
+// The page lifts its notices above the bar while it is showing.
+function showRestBar(on) {
+  rest.bar.hidden = !on;
+  document.body.classList.toggle("has-rest", on);
+}
+
+$$("[data-rest-add]", rest.bar).forEach((b) => b.addEventListener("click", () => {
+  if (rest.bar.classList.contains("is-done")) return;
+  const add = Number(b.dataset.restAdd) * 1000;
+  rest.end = Math.max(Date.now(), rest.end + add);
+  rest.total = Math.max(1, rest.total + add / 1000);
+  tickRest();
+}));
+$("[data-rest-skip]", rest.bar).addEventListener("click", stopRest);
 
 // ---------- rail ----------
 
