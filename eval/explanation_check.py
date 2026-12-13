@@ -4,19 +4,20 @@ Run from the repo root (with Ollama running):
   python -m eval.explanation_check
 
 Writes eval/outputs/explanation_check.csv comparing Qwen's output with the deterministic template.
-Checks word limit (<= 40), presence of the planned weight, and that no numbers were invented;
+Checks (from backend/app/llm/checks.py): word limit (<= 40), presence of the planned weight, no invented
+numbers, and no wrong number written as a weight;
 leaves a `reasoning_ok` column blank for quick manual review of whether Qwen stated the rule right.
 """
 import csv
-import re
 import time
 from collections import defaultdict
 
 from backend.app.config import EVAL_OUTPUTS_DIR, LLM_MODEL
 from backend.app.exercises.matcher import name_of
 from backend.app.llm import client
+from backend.app.llm.checks import check_explanation
 from backend.app.llm.explainer import explain, template
-from backend.app.planner.rules import INCREMENT, next_session
+from backend.app.planner.rules import next_session
 from backend.app.schemas import PlanSuggestion, SetEntry
 
 
@@ -55,40 +56,6 @@ SCENARIOS: list[tuple[str, str, str, list[SetEntry]]] = [
 ]
 
 
-def _allowed_numbers(plan: PlanSuggestion) -> set[float]:
-    """Numbers an explanation may mention: the last and next session, plus the rule's own step
-    (the plate jump, one rep, or 'two sessions' and '10%' for a deload)."""
-    last = plan.last or {}
-    nums = {
-        plan.next_sets, plan.next_reps, plan.next_weight,
-        last.get("sets"), last.get("reps"), last.get("weight"), last.get("rpe"),
-        *(last.get("set_reps") or []),
-    }
-    if plan.rule == "add_weight":
-        nums.add(INCREMENT[plan.unit])
-    elif plan.rule in ("add_rep", "bodyweight_add_rep"):
-        nums.add(1.0)
-    elif plan.rule == "deload":
-        nums.update({2.0, 10.0})
-    return {float(n) for n in nums if n is not None}
-
-
-def check_explanation(plan: PlanSuggestion, text: str) -> dict:
-    """Automated checks on an explanation: word count, next weight mentioned, no invented numbers."""
-    words = len(text.split())
-    found = [float(x) for x in re.findall(r"\d+(?:\.\d+)?", text)]
-    allowed = _allowed_numbers(plan)
-    invented = [f"{n:g}" for n in found if n not in allowed]
-    ok_weight = "bodyweight" in text.lower() if plan.next_weight is None else plan.next_weight in found
-    return {
-        "words": words,
-        "ok_words": words <= 40,
-        "ok_next_weight": ok_weight,
-        "ok_no_invented_nums": not invented,
-        "invented_nums": ", ".join(invented),
-    }
-
-
 def _fmt_set(sets: int, reps: int, weight: float | None, unit: str, rpe: float | None = None) -> str:
     w = "bodyweight" if weight is None else f"{weight:g} {unit}"
     return f"{sets}x{reps} @ {w}" + (f" (RPE {rpe:g})" if rpe else "")
@@ -105,7 +72,7 @@ def main() -> None:
         plan.exercise_name = name_of(ex_id)
 
         t0 = time.perf_counter()
-        llm_text, source = explain(plan)
+        llm_text, source = explain(plan, check=False)  # score the raw model output
         secs = round(time.perf_counter() - t0, 3)
         assert source == "llm", f"{sid}: fell back to template"
 

@@ -65,3 +65,13 @@ class SetDetail(SQLModel, table=True):
     Kept in its own table so existing databases need no migration: init_db creates it if missing."""
     logged_set_id: int = Field(foreign_key="loggedset.id", primary_key=True)
     reps_json: str  # one number per set, in order
+
+
+class WorkoutPlan(SQLModel, table=True):
+    """A finished workout and the full plan for the next one, saved to the lifter's account when they end it.
+    The summary is stored as JSON (a WorkoutSummary) so the plan reads back exactly as it was shown."""
+    id: int | None = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True)
+    session_ids_json: str = "[]"  # sorted session ids; ending the same workout again replaces this row
+    summary_json: str
+    created_at: datetime = Field(default_factory=_now)

@@ -5,6 +5,7 @@ import httpx
 
 from ..planner.rules import RULES
 from ..schemas import PlanSuggestion
+from .checks import check_explanation, is_safe_to_show
 from .client import available, chat
 from .prompts import EXPLAIN_SYSTEM
 
@@ -40,13 +41,17 @@ def template(plan: PlanSuggestion) -> str:
     }.get(plan.rule, RULES.get(plan.rule, ""))  # unknown rule: fall back to its one-line description
 
 
-def explain(plan: PlanSuggestion, cache_key: str | None = None) -> tuple[str, str]:
+def explain(plan: PlanSuggestion, cache_key: str | None = None, check: bool = True) -> tuple[str, str]:
     """Returns (text, source) where source is 'llm' or 'template'.
-    With a cache_key, an LLM answer is reused for the same plan; template answers are not cached,
-    so the LLM is tried again once it is back."""
+    With check (the app's default), an LLM answer that fails the automatic checks in llm/checks.py (too long,
+    an invented number, or a wrong number written as a weight) is replaced by the template. The evaluation
+    passes check=False to score the raw model output.
+    With a cache_key, the result is reused for the same plan. When the LLM is down or errors, the template is
+    not cached, so the LLM is tried again once it is back."""
     if cache_key and cache_key in _cache:
         return _cache[cache_key]
     result = (template(plan), "template")
+    answered = False
     if available():
         last = plan.last or {}
         user = (
@@ -60,10 +65,16 @@ def explain(plan: PlanSuggestion, cache_key: str | None = None) -> tuple[str, st
         )
         try:
             text = chat(EXPLAIN_SYSTEM, user).strip().strip('"')
-            if text:
+            answered = True
+            checks = check_explanation(plan, text) if text and check else None
+            if text and (checks is None or is_safe_to_show(checks)):
                 result = (text, "llm")
+            elif text:
+                log.info("LLM explanation rejected (%s words, invented %r, wrong weights %r), using template: %s",
+                         checks["words"], checks["invented_nums"], checks["wrong_weights"], text)
         except httpx.HTTPError as e:
             log.warning("LLM explanation failed, using template: %s", e)
-    if cache_key and result[1] == "llm":
+    # A rejected answer is cached as the template too: at temperature 0 the model would give the same answer.
+    if cache_key and answered:
         _cache[cache_key] = result
     return result
