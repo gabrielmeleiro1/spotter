@@ -14,13 +14,15 @@ from sqlmodel import Session, func, select
 from . import pipeline, stt
 from .config import FRONTEND_DIR, LLM_MODEL, WHISPER_MODEL
 from .db.database import get_session, init_db
-from .db.models import CustomExercise, LoggedSet, User
+from .db.models import CustomExercise, LoggedSet, SetDetail, User, WorkoutPlan
 from .db.models import Session as WorkoutSession
 from .exercises.matcher import by_id, exercises, invalidate_cache, name_of, slug_id
 from .llm import client as llm
 from .llm.explainer import explain
+from .planner import workout
 from .planner.rules import next_session
-from .schemas import ExerciseIn, LogResult, PlanSuggestion, SessionIn, SetEntry, SetIn, UserIn
+from .schemas import (ExerciseIn, LogResult, PlanSuggestion, SessionIn, SetEntry, SetIn, UserIn, WorkoutEndIn,
+                      WorkoutSummary)
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("spotter")
@@ -241,6 +243,20 @@ def log_audio(file: UploadFile):
 
 # ---------- sets & plans ----------
 
+def _set_reps(db: Session, ids: list[int]) -> dict[int, list[int]]:
+    """Per-set reps for these logged sets, for the ones that have them."""
+    if not ids:
+        return {}
+    rows = db.exec(select(SetDetail).where(SetDetail.logged_set_id.in_(ids))).all()
+    return {d.logged_set_id: json.loads(d.reps_json) for d in rows}
+
+
+def _with_set_reps(db: Session, rows: list[LoggedSet]) -> list[dict]:
+    """Logged sets as JSON, each with `set_reps` (None when every set hit the same reps)."""
+    detail = _set_reps(db, [r.id for r in rows])
+    return [{**r.model_dump(), "set_reps": detail.get(r.id)} for r in rows]
+
+
 def _history(db: Session, user_id: int, exercise_id: str, limit: int = 5) -> tuple[list[SetEntry], list[LoggedSet]]:
     """Last `limit` logged sets for one lift, newest first, as planner inputs plus the raw rows."""
     rows = db.exec(
@@ -256,7 +272,7 @@ def _plan(db: Session, user_id: int, exercise_id: str) -> PlanSuggestion | None:
     history, rows = _history(db, user_id, exercise_id)
     if not history:
         return None
-    suggestion = next_session(exercise_id, history)
+    suggestion = next_session(exercise_id, history, _set_reps(db, [rows[0].id]).get(rows[0].id))
     suggestion.exercise_name = name_of(exercise_id)
     # Cache the explanation by the plan's numbers, not by the newest row's id: SQLite reuses the id of a
     # deleted newest row, so an id key could return the old row's explanation for a different set.
@@ -271,12 +287,15 @@ def save_set(body: SetIn, db: Session = Depends(get_session)):
     _user(db, body.user_id)
     if body.exercise_id and body.exercise_id not in by_id():
         raise HTTPException(400, "unknown exercise_id")
-    item = LoggedSet(**body.model_dump())
+    item = LoggedSet(**body.model_dump(exclude={"set_reps"}))
     db.add(item)
     db.commit()
     db.refresh(item)
+    if body.set_reps:
+        db.add(SetDetail(logged_set_id=item.id, reps_json=json.dumps(body.set_reps)))
+        db.commit()
     plan = _plan(db, body.user_id, item.exercise_id) if item.exercise_id else None
-    return {"set": item, "plan": plan}
+    return {"set": _with_set_reps(db, [item])[0], "plan": plan}
 
 
 @app.delete("/api/sets/{set_id}")
@@ -284,6 +303,8 @@ def delete_set(set_id: int, db: Session = Depends(get_session)):
     item = db.get(LoggedSet, set_id)
     if not item:
         raise HTTPException(404, "set not found")
+    if detail := db.get(SetDetail, set_id):
+        db.delete(detail)
     db.delete(item)
     db.commit()
     return {"ok": True}
@@ -292,10 +313,11 @@ def delete_set(set_id: int, db: Session = Depends(get_session)):
 @app.get("/api/users/{user_id}/sets")
 def list_sets(user_id: int, limit: int = 100, db: Session = Depends(get_session)):
     _user(db, user_id)
-    return db.exec(
+    rows = db.exec(
         select(LoggedSet).where(LoggedSet.user_id == user_id)
         .order_by(LoggedSet.created_at.desc(), LoggedSet.id.desc()).limit(limit)
     ).all()
+    return _with_set_reps(db, rows)
 
 
 @app.get("/api/users/{user_id}/plan")
@@ -317,6 +339,80 @@ def plan_one(user_id: int, exercise_id: str, db: Session = Depends(get_session))
     if not plan:
         raise HTTPException(404, "no sets logged for this exercise yet")
     return plan
+
+
+def _summarise(db: Session, body: WorkoutEndIn) -> tuple[WorkoutSummary, list[int]]:
+    """Summarise every set logged in these sessions and plan the whole next workout.
+    Each lift gets the same rules and LLM explanation as the per-set plan. The overview line is built from
+    the rules only: in testing, the 2B model's whole-workout summaries got lifts and directions wrong."""
+    user = _user(db, body.user_id)
+    sessions = [s for sid in set(body.session_ids) if (s := db.get(WorkoutSession, sid)) and s.user_id == user.id]
+    rows = db.exec(
+        select(LoggedSet).where(LoggedSet.user_id == user.id, LoggedSet.session_id.in_([s.id for s in sessions]))
+        .order_by(LoggedSet.created_at, LoggedSet.id)
+    ).all() if sessions else []
+    if not rows:
+        raise HTTPException(404, "Nothing logged in this workout yet.")
+
+    lifts = workout.group_lifts(rows, name_of, _set_reps(db, [r.id for r in rows]))
+    plans = [p for lf in lifts if lf.exercise_id and (p := _plan(db, user.id, lf.exercise_id))]
+    started = min([s.started_at for s in sessions] + [rows[0].created_at])
+    ended = rows[-1].created_at
+    summary = WorkoutSummary(
+        started_at=started.isoformat(), ended_at=ended.isoformat(),
+        minutes=max(1, round((ended - started).total_seconds() / 60)),
+        unit=user.unit, lifts=lifts, totals=workout.totals(lifts), next_session=plans,
+        overview=workout.overview_template(lifts, plans, user.unit),
+    )
+    return summary, sorted(s.id for s in sessions)
+
+
+def _saved(row: WorkoutPlan) -> WorkoutSummary:
+    summary = WorkoutSummary.model_validate_json(row.summary_json)
+    summary.id, summary.saved_at = row.id, row.created_at.isoformat()
+    return summary
+
+
+@app.post("/api/workouts/end", response_model=WorkoutSummary)
+def review_workout(body: WorkoutEndIn, db: Session = Depends(get_session)):
+    """Finish workout: a review of the workout and its plan. Nothing is saved until the lifter ends it."""
+    return _summarise(db, body)[0]
+
+
+@app.post("/api/workouts", response_model=WorkoutSummary)
+def save_workout(body: WorkoutEndIn, db: Session = Depends(get_session)):
+    """End workout: save the workout and the next-session plan to the lifter's account.
+    Ending the same sessions again (e.g. after logging one more set) replaces the saved plan."""
+    summary, session_ids = _summarise(db, body)
+    key = json.dumps(session_ids)
+    row = db.exec(select(WorkoutPlan).where(WorkoutPlan.user_id == body.user_id,
+                                            WorkoutPlan.session_ids_json == key)).first()
+    if row:
+        row.summary_json = summary.model_dump_json()
+    else:
+        row = WorkoutPlan(user_id=body.user_id, session_ids_json=key, summary_json=summary.model_dump_json())
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return _saved(row)
+
+
+@app.get("/api/users/{user_id}/workouts", response_model=list[WorkoutSummary])
+def list_workouts(user_id: int, limit: int = 20, db: Session = Depends(get_session)):
+    """Saved workouts and their next-session plans, newest first."""
+    _user(db, user_id)
+    rows = db.exec(select(WorkoutPlan).where(WorkoutPlan.user_id == user_id)
+                   .order_by(WorkoutPlan.created_at.desc(), WorkoutPlan.id.desc()).limit(limit)).all()
+    return [_saved(r) for r in rows]
+
+
+@app.get("/api/users/{user_id}/workouts/latest", response_model=WorkoutSummary)
+def latest_workout(user_id: int, db: Session = Depends(get_session)):
+    """The plan to follow next time: the most recently saved workout."""
+    saved = list_workouts(user_id, limit=1, db=db)
+    if not saved:
+        raise HTTPException(404, "No saved workout yet.")
+    return saved[0]
 
 
 @app.get("/api/users/{user_id}/stats")

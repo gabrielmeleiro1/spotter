@@ -70,6 +70,20 @@ class SetIn(BaseModel):
     parser: str | None = None
     edited_by_user: bool = False
     log_seconds: float | None = None
+    set_reps: list[int] | None = None  # reps of each set when they differ; `reps` is then the target
+
+    @field_validator("set_reps")
+    @classmethod
+    def _set_reps(cls, v, info):
+        """One entry per set, each 0-100 (0 = a set that failed). All equal to `reps` means nothing extra."""
+        if v is None:
+            return None
+        sets, reps = info.data.get("sets"), info.data.get("reps")
+        if sets is not None and len(v) != sets:
+            raise ValueError(f"set_reps needs one number per set ({sets}), got {len(v)}")
+        if any(r < 0 or r > 100 for r in v):
+            raise ValueError("set_reps must be between 0 and 100")
+        return None if all(r == reps for r in v) else v
 
 
 class PlanSuggestion(BaseModel):
@@ -84,3 +98,35 @@ class PlanSuggestion(BaseModel):
     explanation: str = ""  # filled by the LLM explainer (or a template if the LLM is off)
     explained_by: str = "template"  # llm | template
     last: dict | None = None  # the session the plan is based on
+
+
+class WorkoutEndIn(BaseModel):
+    """The phone ends a workout: the sessions it logged into (voice and/or manual)."""
+    user_id: int
+    session_ids: list[int]
+
+
+class WorkoutLift(BaseModel):
+    """Everything logged for one lift in the finished workout, in the order it was logged."""
+    exercise_id: str | None
+    exercise_name: str
+    entries: list[dict]  # {sets, reps, weight, unit, rpe, set_reps} per logged entry
+    total_sets: int
+    total_reps: int
+    volume: float  # sum of weight x reps done (bodyweight counts as 0)
+    top_weight: float | None
+    max_rpe: float | None
+
+
+class WorkoutSummary(BaseModel):
+    """What the lifter sees after ending a workout: what they did, and the full plan for next time."""
+    id: int | None = None  # set once saved to the account
+    saved_at: str | None = None
+    started_at: str
+    ended_at: str
+    minutes: int
+    unit: str
+    lifts: list[WorkoutLift]
+    totals: dict[str, float]  # lifts, entries, sets, reps, volume
+    next_session: list[PlanSuggestion]  # one per matched lift, in the order they were done
+    overview: str = ""  # one-paragraph summary of the whole plan, built from the rules (see planner.workout)

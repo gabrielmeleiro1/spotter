@@ -27,6 +27,7 @@
     <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></symbol>
     <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4ZM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
     <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4ZM17 9l5 6M22 9l-5 6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
     <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
   </svg>
 
@@ -113,6 +114,11 @@
                 <label class="field"><span class="field-label">Reps</span><input class="field-input mono" name="reps" type="number" inputmode="numeric" min="1" max="100" required></label>
                 <label class="field"><span class="field-label">Weight <span data-unit></span></span><input class="field-input mono" name="weight" type="number" inputmode="decimal" step="0.5" min="0" placeholder="BW"></label>
               </div>
+              <div class="set-detail" data-set-detail>
+                <button type="button" class="field-action" data-set-toggle>Reps differed between sets?</button>
+                <div class="set-reps" data-set-reps hidden></div>
+              </div>
+              <div class="plates-slot" id="voice-plates" aria-live="polite"></div>
               <div class="field"><span class="field-label">Effort (RPE)</span><div class="seg-control" role="radiogroup" aria-label="Effort" data-rpe></div><span class="field-hint" data-rpe-help></span></div>
               <div class="card-actions">
                 <button type="button" class="btn btn-ghost" data-discard>Discard</button>
@@ -168,6 +174,11 @@
                   </div>
                 </div>
               </div>
+              <div class="set-detail" data-set-detail>
+                <button type="button" class="field-action" data-set-toggle>Reps differed between sets?</button>
+                <div class="set-reps" data-set-reps hidden></div>
+              </div>
+              <div class="plates-slot" id="manual-plates" aria-live="polite"></div>
               <div class="field"><span class="field-label">Effort (RPE)</span><div class="seg-control" role="radiogroup" aria-label="Effort" data-rpe></div><span class="field-hint" data-rpe-help></span></div>
               <button type="submit" class="btn btn-primary btn-block">Save set</button>
             </form>
@@ -188,7 +199,7 @@
 
           <div class="you-grid">
             <div>
-              <div class="section-head"><span class="eyebrow">Next session</span><span class="section-note">Rules pick the numbers. The model explains why.</span></div>
+              <div class="section-head"><span class="eyebrow">Next session</span><span class="section-note">Rules pick the numbers. The model explains why.</span><button type="button" class="link-inline" id="last-workout-btn" hidden>Next workout plan</button></div>
               <div class="rows" id="plans"></div>
 
               <div class="section-head"><span class="eyebrow">History</span></div>
@@ -238,9 +249,40 @@
         <button class="btn btn-ghost btn-icon btn-sm" value="close" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
       </div>
       <ol class="how" id="how-steps"></ol>
-      <p class="sheet-note">After you save a set, the next session for that lift appears with the reason. Rules pick the numbers; the model explains them.</p>
+      <p class="sheet-note">After you save a set, the next session for that lift appears with the reason. When you are done, tap Finish workout for the full plan for next time. Rules pick the numbers; the model explains them.</p>
       <button class="btn btn-primary" value="close">Got it</button>
     </form>
+  </dialog>
+
+  <dialog id="workout-sheet" class="sheet sheet-wide workout-sheet" aria-labelledby="workout-sheet-h">
+    <div class="sheet-body">
+      <div class="sheet-head">
+        <div class="workout-head">
+          <span class="eyebrow" id="workout-sheet-h">Workout review</span>
+          <span class="workout-when mono" id="workout-when"></span>
+        </div>
+        <button type="button" class="btn btn-ghost btn-icon btn-sm" data-workout-close aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
+      </div>
+      <div id="workout-body"></div>
+      <div class="card-actions" id="workout-actions">
+        <button type="button" class="btn btn-ghost" data-workout-close>Keep logging</button>
+        <button type="button" class="btn btn-primary" data-workout-done>End workout</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="next-sheet" class="sheet sheet-wide workout-sheet" aria-labelledby="next-sheet-h">
+    <div class="sheet-body">
+      <div class="sheet-head">
+        <div class="workout-head">
+          <span class="eyebrow" id="next-sheet-h">Your next session</span>
+          <span class="workout-when" id="next-when"></span>
+        </div>
+        <button type="button" class="btn btn-ghost btn-icon btn-sm" data-next-close aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
+      </div>
+      <div id="next-body"></div>
+      <button type="button" class="btn btn-primary btn-block" data-next-close>Done</button>
+    </div>
   </dialog>
 
   <dialog id="user-sheet" class="sheet" aria-labelledby="user-sheet-h">
