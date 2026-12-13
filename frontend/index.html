@@ -110,6 +110,10 @@
                 <label class="field"><span class="field-label">Reps</span><input class="field-input mono" name="reps" type="number" inputmode="numeric" min="1" max="100" required></label>
                 <label class="field"><span class="field-label">Weight <span data-unit></span></span><input class="field-input mono" name="weight" type="number" inputmode="decimal" step="0.5" min="0" placeholder="BW"></label>
               </div>
+              <div class="set-detail" data-set-detail>
+                <button type="button" class="field-action" data-set-toggle>Reps differed between sets?</button>
+                <div class="set-reps" data-set-reps hidden></div>
+              </div>
               <div class="field"><span class="field-label">Effort (RPE)</span><div class="seg-control" role="radiogroup" aria-label="Effort" data-rpe></div><span class="field-hint" data-rpe-help></span></div>
               <div class="card-actions">
                 <button type="button" class="btn btn-ghost" data-discard>Discard</button>
@@ -164,6 +168,10 @@
                     <button type="button" class="btn btn-secondary btn-icon" data-inc aria-label="More weight"><svg class="icon"><use href="#i-plus"/></svg></button>
                   </div>
                 </div>
+              </div>
+              <div class="set-detail" data-set-detail>
+                <button type="button" class="field-action" data-set-toggle>Reps differed between sets?</button>
+                <div class="set-reps" data-set-reps hidden></div>
               </div>
               <div class="field"><span class="field-label">Effort (RPE)</span><div class="seg-control" role="radiogroup" aria-label="Effort" data-rpe></div><span class="field-hint" data-rpe-help></span></div>
               <button type="submit" class="btn btn-primary btn-block">Save set</button>
