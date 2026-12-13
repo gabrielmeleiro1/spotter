@@ -373,6 +373,11 @@ select option { background: var(--surface-2); }
 .system { display: grid; gap: var(--space-2); }
 .system .status-row { font-size: var(--text-base); }
 
+/* ---------- PIN ---------- */
+.pin-login { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: end; gap: var(--space-2); }
+.user-list .lock { display: inline-flex; color: var(--text-tertiary); }
+.user-list .lock .icon { width: 14px; height: 14px; }
+
 /* ---------- sheet & notices ---------- */
 .sheet {
   margin: auto; width: min(440px, calc(100% - 32px)); max-height: calc(100dvh - 32px); border: 0; border-radius: var(--radius-lg); padding: 0;
@@ -418,7 +423,7 @@ select option { background: var(--surface-2); }
 }
 .user-list button:hover, .user-list button[aria-current="true"] { background: var(--surface-3); }
 .user-list .unit { margin-left: auto; color: var(--text-tertiary); font-family: var(--font-mono); font-size: var(--text-sm); }
-.new-user { display: grid; grid-template-columns: minmax(0, 1fr) 88px auto; gap: var(--space-2); }
+.new-user { display: grid; grid-template-columns: minmax(0, 1fr) 120px 88px auto; gap: var(--space-2); }
 .notices { position: fixed; left: 50%; bottom: var(--space-6); translate: -50% 0; display: grid; gap: var(--space-2); z-index: 40; width: max-content; max-width: calc(100% - 32px); }
 .notice {
   display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
@@ -481,6 +486,7 @@ select option { background: var(--surface-2); }
   .sheet { margin: auto auto 0; width: 100%; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
   .sheet-body { padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom)); }
   .notices { bottom: calc(80px + env(safe-area-inset-bottom)); }
+  .new-user { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
