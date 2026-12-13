@@ -7,9 +7,15 @@ from ..db.models import LoggedSet
 from ..schemas import PlanSuggestion, WorkoutLift
 
 
-def group_lifts(rows: list[LoggedSet], name_of) -> list[WorkoutLift]:
+def group_lifts(rows: list[LoggedSet], name_of, set_reps: dict[int, list[int]] | None = None) -> list[WorkoutLift]:
     """One WorkoutLift per exercise, in the order each lift was first logged. rows must be oldest first.
-    Unmatched entries (no exercise id) are grouped by their spoken name."""
+    Unmatched entries (no exercise id) are grouped by their spoken name. set_reps maps a row id to the reps of
+    each set when they differed (e.g. 5, 5, 3, 5), so totals count the reps actually done."""
+    set_reps = set_reps or {}
+
+    def reps_done(x: LoggedSet) -> int:
+        return sum(set_reps[x.id]) if x.id in set_reps else x.sets * x.reps
+
     groups: dict[str, list[LoggedSet]] = {}
     for r in rows:
         groups.setdefault(r.exercise_id or f"spoken:{r.exercise_spoken.lower()}", []).append(r)
@@ -21,10 +27,11 @@ def group_lifts(rows: list[LoggedSet], name_of) -> list[WorkoutLift]:
         lifts.append(WorkoutLift(
             exercise_id=first.exercise_id,
             exercise_name=(name_of(first.exercise_id) if first.exercise_id else None) or first.exercise_spoken,
-            entries=[{"sets": x.sets, "reps": x.reps, "weight": x.weight, "unit": x.unit, "rpe": x.rpe} for x in xs],
+            entries=[{"sets": x.sets, "reps": x.reps, "weight": x.weight, "unit": x.unit, "rpe": x.rpe,
+                      "set_reps": set_reps.get(x.id)} for x in xs],
             total_sets=sum(x.sets for x in xs),
-            total_reps=sum(x.sets * x.reps for x in xs),
-            volume=round(sum((x.weight or 0) * x.sets * x.reps for x in xs), 1),
+            total_reps=sum(reps_done(x) for x in xs),
+            volume=round(sum((x.weight or 0) * reps_done(x) for x in xs), 1),
             top_weight=max(weights) if weights else None,
             max_rpe=max(rpes) if rpes else None,
         ))
@@ -48,6 +55,7 @@ RULE_PHRASES = {
     "bodyweight_add_rep": "one more rep on",
     "hold_after_grind": "hold the weight on",
     "deload": "go lighter on",
+    "repeat_missed": "repeat the missed reps on",
 }
 
 

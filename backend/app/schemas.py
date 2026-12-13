@@ -70,6 +70,20 @@ class SetIn(BaseModel):
     parser: str | None = None
     edited_by_user: bool = False
     log_seconds: float | None = None
+    set_reps: list[int] | None = None  # reps of each set when they differ; `reps` is then the target
+
+    @field_validator("set_reps")
+    @classmethod
+    def _set_reps(cls, v, info):
+        """One entry per set, each 0-100 (0 = a set that failed). All equal to `reps` means nothing extra."""
+        if v is None:
+            return None
+        sets, reps = info.data.get("sets"), info.data.get("reps")
+        if sets is not None and len(v) != sets:
+            raise ValueError(f"set_reps needs one number per set ({sets}), got {len(v)}")
+        if any(r < 0 or r > 100 for r in v):
+            raise ValueError("set_reps must be between 0 and 100")
+        return None if all(r == reps for r in v) else v
 
 
 class PlanSuggestion(BaseModel):
@@ -96,10 +110,10 @@ class WorkoutLift(BaseModel):
     """Everything logged for one lift in the finished workout, in the order it was logged."""
     exercise_id: str | None
     exercise_name: str
-    entries: list[dict]  # {sets, reps, weight, unit, rpe} per logged entry
+    entries: list[dict]  # {sets, reps, weight, unit, rpe, set_reps} per logged entry
     total_sets: int
     total_reps: int
-    volume: float  # sum of weight x sets x reps (bodyweight counts as 0)
+    volume: float  # sum of weight x reps done (bodyweight counts as 0)
     top_weight: float | None
     max_rpe: float | None
 

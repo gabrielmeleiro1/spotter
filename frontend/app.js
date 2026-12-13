@@ -203,6 +203,52 @@ function setRpe(seg, v) {
 
 const getRpe = (seg) => (seg.dataset.value ? Number(seg.dataset.value) : null);
 
+// ---------- set by set ----------
+// Optional: when the sets did not all hit the same reps (e.g. 5, 5, 5, 4), the lifter opens this and
+// fixes the short ones. Boxes the lifter has not touched follow the Reps field.
+
+function renderSetReps(form) {
+  const box = $("[data-set-reps]", form);
+  if (box.hidden) return;
+  const f = form.elements;
+  const n = Math.min(20, Math.max(1, Number(f.sets.value) || 1));
+  const target = Number(f.reps.value) || 1;
+  const old = $$("input", box);
+  box.innerHTML = Array.from({ length: n }, (_, i) => {
+    const kept = old[i]?.dataset.edited ? old[i].value : target;
+    const edited = old[i]?.dataset.edited ? " data-edited=\"1\"" : "";
+    return `<label class="set-rep"><span>Set ${i + 1}</span>
+      <input class="field-input mono" type="number" inputmode="numeric" min="0" max="100" value="${esc(kept)}"${edited} aria-label="Reps in set ${i + 1}"></label>`;
+  }).join("");
+}
+
+function openSetReps(form, open) {
+  const box = $("[data-set-reps]", form);
+  box.hidden = !open;
+  if (!open) box.innerHTML = "";
+  $("[data-set-toggle]", form).textContent = open ? "All sets the same" : "Reps differed between sets?";
+  renderSetReps(form);
+}
+
+// Reps per set, or null when the editor is closed or every set matches the Reps field.
+function getSetReps(form) {
+  const box = $("[data-set-reps]", form);
+  if (box.hidden) return null;
+  const reps = $$("input", box).map((i) => Math.max(0, Math.min(100, Math.round(Number(i.value) || 0))));
+  const target = Number(form.elements.reps.value);
+  return reps.every((r) => r === target) ? null : reps;
+}
+
+for (const form of [$("#confirm"), $("#manual")]) {
+  $("[data-set-toggle]", form).addEventListener("click", () => openSetReps(form, $("[data-set-reps]", form).hidden));
+  form.addEventListener("input", (e) => {
+    if (e.target.closest("[data-set-reps]")) e.target.dataset.edited = "1";
+    else if (e.target.name === "sets" || e.target.name === "reps") renderSetReps(form);
+  });
+}
+
+const setsText = (s) => (s.set_reps?.length ? s.set_reps.join("/") : `${s.sets} × ${s.reps}`);
+
 // ---------- plate calculator ----------
 
 // Standard Olympic bar and the plates most gyms have, heaviest first.
@@ -254,7 +300,7 @@ function planBlock(p, heading = "Next time") {
         <span class="tag">${p.explained_by === "llm" ? "qwen" : "template"}</span>
       </div>
       <div class="plan-delta">
-        <span>Last</span><b>${last.sets ?? "–"} × ${last.reps ?? "–"} @ ${esc(lastW)}${last.rpe ? ` · RPE ${fmtNum(last.rpe)}` : ""}</b>
+        <span>Last</span><b>${last.sets != null ? esc(setsText(last)) : "–"} @ ${esc(lastW)}${last.rpe ? ` · RPE ${fmtNum(last.rpe)}` : ""}</b>
         <span>Next</span><b>${p.next_sets} × ${p.next_reps} @ ${esc(w)}</b>
       </div>
     </div>`;
@@ -290,7 +336,7 @@ function setRow(s) {
       <span class="tile-mark ${s.mode === "voice" ? "is-voice" : ""}" title="${esc(s.mode)}">${icon(s.mode === "voice" ? "mic" : "keys")}</span>
       <div class="row-text"><span class="row-title">${esc(exName(s.exercise_id, s.exercise_spoken))}</span>
         <span class="row-sub">${esc(bits.join(" · "))}</span></div>
-      <span class="row-end">${s.sets} × ${s.reps} · ${esc(fmtWeight(s.weight, s.unit))}</span>
+      <span class="row-end">${esc(setsText(s))} · ${esc(fmtWeight(s.weight, s.unit))}</span>
       <button class="btn btn-ghost btn-icon btn-sm row-del" data-del="${s.id}" aria-label="Delete set">${icon("x")}</button>
     </div>`;
 }
@@ -386,7 +432,7 @@ function changeBadge(p) {
   return '<span class="delta is-hold">hold</span>';
 }
 
-const entryText = (e) => `${e.sets}×${e.reps} @ ${fmtWeight(e.weight, e.unit)}${e.rpe ? ` · RPE ${fmtNum(e.rpe)}` : ""}`;
+const entryText = (e) => `${e.set_reps?.length ? e.set_reps.join("/") : `${e.sets}×${e.reps}`} @ ${fmtWeight(e.weight, e.unit)}${e.rpe ? ` · RPE ${fmtNum(e.rpe)}` : ""}`;
 const whenText = (w) => {
   const day = toDate(w.started_at).toLocaleDateString([], { weekday: "long", day: "numeric", month: "short" });
   return `${day} · ${hhmm(w.started_at)}–${hhmm(w.ended_at)} · ${w.minutes} min`;
@@ -656,6 +702,7 @@ function showConfirm(result) {
   const uEl = $("[data-unit]", voice.card);
   if (uEl) uEl.textContent = `(${e.unit || unit()})`;
   setRpe($("[data-rpe]", voice.card), e.rpe ?? null);
+  openSetReps(voice.card, false);
   renderVoicePlates();
   $("#transcript").textContent = result.transcript;
   const llm = result.parser === "llm";
@@ -681,6 +728,7 @@ voice.card.elements.weight.addEventListener("input", renderVoicePlates);
 voice.card.elements.exercise_id.addEventListener("change", renderVoicePlates);
 
 function resetVoice() {
+  openSetReps(voice.card, false);
   voice.card.hidden = true;
   voice.parsed = null;
   voice.startedAt = null;
@@ -707,6 +755,7 @@ voice.card.addEventListener("submit", async (e) => {
     reps: Number(f.reps.value),
     weight: f.weight.value === "" ? null : Number(f.weight.value),
     rpe: getRpe($("[data-rpe]", voice.card)),
+    set_reps: getSetReps(voice.card),
   };
   const e0 = p.entry;
   const edited = entry.exercise_id !== (p.exercise_id || null) || entry.sets !== e0.sets || entry.reps !== e0.reps
@@ -745,8 +794,9 @@ $$(".stepper", manual.form).forEach((st) => {
   const input = $("input", st);
   const step = () => Number(st.dataset.step);
   const clamp = (v) => Math.min(Number(st.dataset.max), Math.max(Number(st.dataset.min), v));
-  $("[data-dec]", st).onclick = () => { input.value = clamp((Number(input.value) || 0) - step()); renderManualPlates(); };
-  $("[data-inc]", st).onclick = () => { input.value = clamp((Number(input.value) || 0) + step()); renderManualPlates(); };
+  const set = (v) => { input.value = clamp(v); input.dispatchEvent(new Event("input", { bubbles: true })); };
+  $("[data-dec]", st).onclick = () => set((Number(input.value) || 0) - step());
+  $("[data-inc]", st).onclick = () => set((Number(input.value) || 0) + step());
 });
 manual.form.elements.weight.addEventListener("input", renderManualPlates);
 
@@ -760,6 +810,7 @@ manual.form.elements.exercise_id.addEventListener("change", (e) => {
     f.sets.value = p.next_sets;
     f.reps.value = p.next_reps;
     f.weight.value = p.next_weight ?? "";
+    renderSetReps(manual.form);
   } else {
     const ex = state.exercises.find((x) => x.id === id);
     if (ex?.bodyweight) f.weight.value = "";
@@ -782,9 +833,11 @@ manual.form.addEventListener("submit", async (e) => {
       exercise_spoken: exName(f.exercise_id.value),
       sets: Number(f.sets.value), reps: Number(f.reps.value), weight: weight > 0 ? weight : null,
       rpe: getRpe($("[data-rpe]", manual.form)),
+      set_reps: getSetReps(manual.form),
       log_seconds: manual.startedAt ? (performance.now() - manual.startedAt) / 1000 : null,
     });
     manual.startedAt = null;
+    openSetReps(manual.form, false);
     setRpe($("[data-rpe]", manual.form), null);
     notice("Set saved");
     state.lastPlan.manual = plan;

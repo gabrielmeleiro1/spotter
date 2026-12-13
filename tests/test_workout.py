@@ -123,3 +123,17 @@ def test_end_workout_saves_plan_to_account(client):
     other = client.post("/api/users", json={"name": "Ben"}).json()["id"]
     assert client.post("/api/workouts", json={"user_id": other, "session_ids": [sid]}).status_code == 404
     assert client.get(f"/api/users/{other}/workouts").json() == []
+
+
+def test_group_lifts_counts_reps_done_per_set():
+    a, b = row("Barbell_Squat", 4, 5, 80), row("Barbell_Squat", 3, 5, 80)
+    a.id, b.id = 1, 2
+    (lf,) = workout.group_lifts([a, b], lambda i: "Back squat", {1: [5, 5, 3, 5]})
+    assert lf.total_sets == 7
+    assert lf.total_reps == 18 + 15
+    assert lf.volume == 80 * 33
+    assert lf.entries[0]["set_reps"] == [5, 5, 3, 5] and lf.entries[1]["set_reps"] is None
+
+
+def test_overview_names_repeat_missed_in_words():
+    assert "repeat_missed" not in workout.RULE_PHRASES["repeat_missed"]
