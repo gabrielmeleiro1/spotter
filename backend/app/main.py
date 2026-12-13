@@ -20,7 +20,7 @@ from .db.models import Session as WorkoutSession
 from .exercises.matcher import by_id, exercises, invalidate_cache, name_of, slug_id
 from .llm import client as llm
 from .llm.explainer import explain
-from .planner import workout
+from .planner import records, workout
 from .planner.rules import next_session
 from .schemas import (ExerciseIn, LoginIn, LogResult, PinChangeIn, PlanSuggestion, SessionIn, SetEntry, SetIn, UserIn,
                       UserOut, WorkoutEndIn, WorkoutSummary)
@@ -351,11 +351,14 @@ def _plan(db: Session, user_id: int, exercise_id: str) -> PlanSuggestion | None:
 
 @app.post("/api/sets")
 def save_set(body: SetIn, db: Session = Depends(get_session), authorization: AuthHeader = None):
-    """Called after the user confirms (or edits) the card. Returns the saved set and the next-session plan."""
+    """Called after the user confirms (or edits) the card. Returns the saved set, the next-session plan, and any
+    personal records it set."""
     _authorized(db, body.user_id, authorization)
     if body.exercise_id and body.exercise_id not in by_id():
         raise HTTPException(400, "unknown exercise_id")
     item = LoggedSet(**body.model_dump(exclude={"set_reps"}))
+    earlier = db.exec(select(LoggedSet).where(LoggedSet.user_id == body.user_id, LoggedSet.exercise_id == item.exercise_id)
+                      .order_by(LoggedSet.created_at)).all() if item.exercise_id else []
     db.add(item)
     db.commit()
     db.refresh(item)
@@ -363,7 +366,7 @@ def save_set(body: SetIn, db: Session = Depends(get_session), authorization: Aut
         db.add(SetDetail(logged_set_id=item.id, reps_json=json.dumps(body.set_reps)))
         db.commit()
     plan = _plan(db, body.user_id, item.exercise_id) if item.exercise_id else None
-    return {"set": _with_set_reps(db, [item])[0], "plan": plan}
+    return {"set": _with_set_reps(db, [item])[0], "plan": plan, "records": records.new_records(earlier, item)}
 
 
 @app.delete("/api/sets/{set_id}")
@@ -507,6 +510,12 @@ def user_stats(user_id: int, db: Session = Depends(get_session), authorization: 
             progress.setdefault(x.exercise_id, []).append(
                 {"date": x.created_at.isoformat(), "weight": x.weight, "unit": x.unit, "reps": x.reps, "sets": x.sets, "rpe": x.rpe})
 
+    by_lift: dict[str, list[LoggedSet]] = {}
+    for x in rows:
+        if x.exercise_id:
+            by_lift.setdefault(x.exercise_id, []).append(x)
+    bests = {ex: b for ex, xs in by_lift.items() if (b := records.best(xs))}
+
     days = {x.created_at.date() for x in rows}
     return {
         "user": user,
@@ -516,6 +525,7 @@ def user_stats(user_id: int, db: Session = Depends(get_session), authorization: 
         "volume": round(sum((x.weight or 0) * x.sets * x.reps for x in rows)),
         "by_mode": by_mode,
         "progress": progress,
+        "records": bests,
     }
 
 

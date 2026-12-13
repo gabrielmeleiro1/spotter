@@ -529,6 +529,16 @@ select option { background: var(--surface-2); }
 .notice:not(:has(.btn)) { padding-right: var(--space-4); }
 @keyframes notice-in { from { opacity: 0; transform: translateY(12px) scale(.98); } }
 
+/* ---------- personal records ---------- */
+.record-row { grid-template-columns: auto minmax(0, 1fr) auto; }
+.record-row .tile-mark .icon { width: 16px; height: 16px; }
+.record-end { display: grid; justify-items: end; gap: 2px; text-align: right; }
+.record-end b { font-family: var(--font-mono); font-size: var(--text-xl); font-variant-numeric: tabular-nums; font-weight: 600; }
+.record-end span { color: var(--text-tertiary); font-size: var(--text-sm); }
+.notice-pr { border-color: var(--positive); background: var(--positive-soft); }
+.notice-pr .icon { color: var(--positive); flex-shrink: 0; }
+.notice-pr b { font-weight: 600; margin-right: var(--space-1); }
+
 /* ---------- responsive ---------- */
 @media (max-width: 1100px) {
   /* One column: the plan slots in under the logging controls, above Today. */
