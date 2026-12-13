@@ -17,9 +17,13 @@ const state = {
   newUnit: "kg",
 };
 
-const RPE_OPTIONS = [6, 7, 8, 8.5, 9, 9.5, 10];
+// The full 1-10 effort scale. Halves from 6 up, because that is where lifters (and the voice parser:
+// "easy" 6.5, "moderate" 7.5, "hard" 8.5, "a grind" 9.5) tell sets apart.
+const RPE_OPTIONS = [1, 2, 3, 4, 5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10];
 const RPE_HELP = {
-  6: "Easy, 4+ reps left", 7: "3 reps left", 8: "2 reps left", 8.5: "Hard, 1–2 reps left",
+  1: "Barely any effort", 2: "Very light", 3: "Light, warm-up pace", 4: "Light, many reps left",
+  5: "Comfortable, 5+ reps left", 6: "Easy, 4 reps left", 6.5: "Easy, 3–4 reps left", 7: "Moderate, 3 reps left",
+  7.5: "Solid, 2–3 reps left", 8: "2 reps left", 8.5: "Hard, 1–2 reps left",
   9: "1 rep left", 9.5: "A grind, maybe 1 left", 10: "Nothing left",
 };
 const SESSION_GAP_MS = 3 * 60 * 60 * 1000; // start a new workout after 3 hours without a logged set
