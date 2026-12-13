@@ -432,7 +432,7 @@ function changeBadge(p) {
   return '<span class="delta is-hold">hold</span>';
 }
 
-const entryText = (e) => `${e.sets}×${e.reps} @ ${fmtWeight(e.weight, e.unit)}${e.rpe ? ` · RPE ${fmtNum(e.rpe)}` : ""}`;
+const entryText = (e) => `${e.set_reps?.length ? e.set_reps.join("/") : `${e.sets}×${e.reps}`} @ ${fmtWeight(e.weight, e.unit)}${e.rpe ? ` · RPE ${fmtNum(e.rpe)}` : ""}`;
 const whenText = (w) => {
   const day = toDate(w.started_at).toLocaleDateString([], { weekday: "long", day: "numeric", month: "short" });
   return `${day} · ${hhmm(w.started_at)}–${hhmm(w.ended_at)} · ${w.minutes} min`;

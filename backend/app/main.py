@@ -354,7 +354,7 @@ def _summarise(db: Session, body: WorkoutEndIn) -> tuple[WorkoutSummary, list[in
     if not rows:
         raise HTTPException(404, "Nothing logged in this workout yet.")
 
-    lifts = workout.group_lifts(rows, name_of)
+    lifts = workout.group_lifts(rows, name_of, _set_reps(db, [r.id for r in rows]))
     plans = [p for lf in lifts if lf.exercise_id and (p := _plan(db, user.id, lf.exercise_id))]
     started = min([s.started_at for s in sessions] + [rows[0].created_at])
     ended = rows[-1].created_at

@@ -110,10 +110,10 @@ class WorkoutLift(BaseModel):
     """Everything logged for one lift in the finished workout, in the order it was logged."""
     exercise_id: str | None
     exercise_name: str
-    entries: list[dict]  # {sets, reps, weight, unit, rpe} per logged entry
+    entries: list[dict]  # {sets, reps, weight, unit, rpe, set_reps} per logged entry
     total_sets: int
     total_reps: int
-    volume: float  # sum of weight x sets x reps (bodyweight counts as 0)
+    volume: float  # sum of weight x reps done (bodyweight counts as 0)
     top_weight: float | None
     max_rpe: float | None
 
