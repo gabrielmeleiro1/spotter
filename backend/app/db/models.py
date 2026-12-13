@@ -58,3 +58,13 @@ class CustomExercise(SQLModel, table=True):
     primary_muscles_json: str = "[]"
     bodyweight: bool = False
     created_at: datetime = Field(default_factory=_now)
+
+
+class WorkoutPlan(SQLModel, table=True):
+    """A finished workout and the full plan for the next one, saved to the lifter's account when they end it.
+    The summary is stored as JSON (a WorkoutSummary) so the plan reads back exactly as it was shown."""
+    id: int | None = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True)
+    session_ids_json: str = "[]"  # sorted session ids; ending the same workout again replaces this row
+    summary_json: str
+    created_at: datetime = Field(default_factory=_now)
