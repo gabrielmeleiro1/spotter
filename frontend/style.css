@@ -290,6 +290,14 @@ select option { background: var(--surface-2); }
 .seg-control-btn:hover:not(.is-active) { background: var(--surface-3); color: var(--text); }
 .seg-control-btn.is-active { background: var(--surface-active); box-shadow: inset 0 -2px 0 var(--accent); color: var(--text); }
 .seg-control-btn:focus-visible { box-shadow: var(--focus-ring); outline: none; }
+/* Effort: 14 steps (1-10) in two rows of seven, so each button stays big enough to tap. */
+.seg-control[data-rpe] {
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); height: auto; gap: 1px;
+  background: var(--border-light); overflow: hidden;
+}
+.seg-control[data-rpe] .seg-control-btn { height: var(--control-h); padding: 0; border: 0; border-radius: 0; background: var(--surface-1); }
+.seg-control[data-rpe] .seg-control-btn:hover:not(.is-active) { background: var(--surface-3); }
+.seg-control[data-rpe] .seg-control-btn.is-active { background: var(--surface-active); }
 
 .status-badge {
   display: inline-flex; align-items: center; gap: var(--space-1-5); height: var(--control-h-xs); padding: 0 var(--space-2);
