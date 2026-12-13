@@ -307,10 +307,42 @@ async function renderToday(view) {
 
 async function saveSet(payload) {
   const body = { user_id: state.user.id, session_id: await sessionId(payload.mode), unit: unit(), ...payload };
-  const { plan } = await api("/api/sets", { json: body });
+  const { plan, records: prs = [] } = await api("/api/sets", { json: body });
   if (plan) state.plans[plan.exercise_id] = plan;
+  if (prs.length) celebrate(body, prs);
   return plan;
 }
+
+// ---------- personal records ----------
+
+// "New PR · Back squat · e1RM 102.5 kg (was 98)". Shown longer than a normal notice, with a trophy.
+function celebrate(set, prs) {
+  const e = prs.find((p) => p.kind === "e1rm");
+  const w = prs.find((p) => p.kind === "weight");
+  const parts = [w && `heaviest ${fmtNum(w.value)} ${w.unit}`, e && `e1RM ${fmtNum(e.value)} ${e.unit} (was ${fmtNum(e.previous)})`].filter(Boolean);
+  const el = document.createElement("div");
+  el.className = "notice notice-pr";
+  el.innerHTML = `${icon("trophy")}<span><b>New PR · ${esc(exName(set.exercise_id, set.exercise_spoken))}</b> ${esc(parts.join(" · "))}</span>`;
+  $("#notices").append(el);
+  setTimeout(() => el.remove(), 5000);
+}
+
+function recordRows(recs) {
+  const list = Object.entries(recs).filter(([, r]) => r.e1rm || r.heaviest);
+  if (!list.length) return '<p class="empty">Log a weighted lift twice to start setting records.</p>';
+  return list.map(([id, r]) => {
+    const e = r.e1rm;
+    const h = r.heaviest;
+    return `<div class="row record-row">
+      <span class="tile-mark">${icon("trophy")}</span>
+      <div class="row-text"><span class="row-title">${esc(exName(id))}</span>
+        <span class="row-sub mono">heaviest ${esc(fmtNum(h.weight))} ${esc(r.unit)} × ${h.reps} · ${esc(shortDate(h.date))}</span></div>
+      <span class="record-end">${e ? `<b>${esc(fmtNum(e.value))}</b><span>e1RM ${esc(r.unit)}</span>` : '<span class="row-sub">—</span>'}</span>
+    </div>`;
+  }).join("");
+}
+
+const shortDate = (iso) => toDate(iso).toLocaleDateString([], { day: "numeric", month: "short" });
 
 // ---------- rail ----------
 
@@ -612,7 +644,7 @@ async function renderYou() {
   if (!state.user) {
     $("#you-h").textContent = "You";
     $("#you-meta").textContent = "";
-    $("#stats").innerHTML = $("#plans").innerHTML = $("#progress").innerHTML = $("#compare").innerHTML = "";
+    $("#stats").innerHTML = $("#plans").innerHTML = $("#records").innerHTML = $("#progress").innerHTML = $("#compare").innerHTML = "";
     $("#history").innerHTML = '<p class="empty">Pick who is lifting to see a plan.</p>';
     return;
   }
@@ -640,6 +672,8 @@ async function renderYou() {
           <span class="row-end">${p.next_sets} × ${p.next_reps} · ${esc(fmtWeight(p.next_weight, p.unit))}</span>
         </div>`).join("")
     : '<p class="empty">Log a lift and your next session shows up here.</p>';
+
+  $("#records").innerHTML = recordRows(stats.records || {});
 
   const prog = Object.entries(stats.progress);
   $("#progress").innerHTML = prog.length
