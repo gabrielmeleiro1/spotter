@@ -35,6 +35,8 @@ def template(plan: PlanSuggestion) -> str:
         "add_rep": f"You did {did}. Stay at {nw} and aim for one more rep ({plan.next_reps}) per set.",
         "bodyweight_add_rep": f"You did {did}. Add a rep per set ({plan.next_reps}) before adding any load.",
         "deload": f"The last two sessions were both grinds, so drop to {nw} for a lighter week and build back up.",
+        "repeat_missed": (f"Last time your sets at {lw} went {', '.join(map(str, last.get('set_reps') or []))} reps, "
+                          f"short of {last.get('reps')}. Stay at {nw} and get all {plan.next_reps} reps on every set first."),
     }.get(plan.rule, RULES.get(plan.rule, ""))  # unknown rule: fall back to its one-line description
 
 
@@ -50,6 +52,7 @@ def explain(plan: PlanSuggestion, cache_key: str | None = None) -> tuple[str, st
         user = (
             f"Exercise: {plan.exercise_name or plan.exercise_id}. "
             f"Last session: {last.get('sets')} sets of {last.get('reps')} at {_fmt(last.get('weight'), plan.unit)}"
+            f"{' (reps per set: ' + ', '.join(map(str, last['set_reps'])) + ')' if last.get('set_reps') else ''}"
             f"{', RPE ' + format(last['rpe'], 'g') if last.get('rpe') else ''}"
             f"{', note: ' + last['notes'] if last.get('notes') else ''}. "
             f"Rule applied: {plan.rule} ({RULES.get(plan.rule, '')}). "

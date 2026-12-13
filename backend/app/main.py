@@ -270,7 +270,7 @@ def _plan(db: Session, user_id: int, exercise_id: str) -> PlanSuggestion | None:
     history, rows = _history(db, user_id, exercise_id)
     if not history:
         return None
-    suggestion = next_session(exercise_id, history)
+    suggestion = next_session(exercise_id, history, _set_reps(db, [rows[0].id]).get(rows[0].id))
     suggestion.exercise_name = name_of(exercise_id)
     # Cache the explanation by the plan's numbers, not by the newest row's id: SQLite reuses the id of a
     # deleted newest row, so an id key could return the old row's explanation for a different set.
