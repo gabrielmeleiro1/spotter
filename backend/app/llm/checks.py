@@ -9,6 +9,8 @@ MAX_WORDS = 40  # the explain prompt asks for at most 40 words; the evaluation h
 APP_MAX_WORDS = 55  # what the app still shows: a few words over is fine, a rambling answer is not
 _NUMBER = re.compile(r"\d+(?:\.\d+)?")
 _WEIGHT = re.compile(r"(\d+(?:\.\d+)?)\s*(?:kg|kilo|lb|pound)", re.IGNORECASE)
+# Code names leaking into the text, e.g. 'your last session had a "repeat_missed" rule' or 'next_weight'.
+_CODE_NAME = re.compile(r"\b[A-Za-z]+_[A-Za-z_]+\b")
 
 
 def allowed_numbers(plan: PlanSuggestion) -> set[float]:
@@ -46,6 +48,7 @@ def check_explanation(plan: PlanSuggestion, text: str) -> dict:
     invented = [f"{n:g}" for n in found if n not in allowed]
     wrong_weights = [f"{float(x):g}" for x in _WEIGHT.findall(text) if float(x) not in allowed_weights(plan)]
     ok_weight = "bodyweight" in text.lower() if plan.next_weight is None else plan.next_weight in found
+    code_names = sorted(set(_CODE_NAME.findall(text)))
     return {
         "words": words,
         "ok_words": words <= MAX_WORDS,
@@ -54,11 +57,14 @@ def check_explanation(plan: PlanSuggestion, text: str) -> dict:
         "invented_nums": ", ".join(invented),
         "ok_weights": not wrong_weights,
         "wrong_weights": ", ".join(wrong_weights),
+        "ok_plain_words": not code_names,
+        "code_names": ", ".join(code_names),
     }
 
 
 def is_safe_to_show(checks: dict) -> bool:
-    """What the app requires before showing an LLM explanation: no invented numbers, no wrong weights, and at
-    most APP_MAX_WORDS. Mentioning the next weight is not required: the plan card already shows the numbers.
+    """What the app requires before showing an LLM explanation: no invented numbers, no wrong weights, no code
+    names such as rule ids, and at most APP_MAX_WORDS. Mentioning the next weight is not required: the plan card already shows the numbers.
     On the saved evaluation run this keeps 19 of 20 answers and drops the one that invents '1.5kg'."""
-    return checks["words"] <= APP_MAX_WORDS and checks["ok_no_invented_nums"] and checks["ok_weights"]
+    return (checks["words"] <= APP_MAX_WORDS and checks["ok_no_invented_nums"] and checks["ok_weights"]
+            and checks.get("ok_plain_words", True))

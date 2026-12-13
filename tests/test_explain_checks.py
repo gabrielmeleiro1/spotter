@@ -69,3 +69,12 @@ def test_bad_answer_falls_back_to_template_and_is_cached(llm):
 def test_eval_can_score_raw_output(llm):
     llm["text"] = "You added a rep because your last set hit the top of the 6kg range."
     assert explainer.explain(bench_add_rep(), check=False) == (llm["text"], "llm")
+
+
+def test_code_names_are_not_shown():
+    plan = bench_add_rep()
+    leaked = 'Your last session used the "add_rep" rule, so do one more rep.'
+    c = checks.check_explanation(plan, leaked)
+    assert not c["ok_plain_words"] and c["code_names"] == "add_rep"
+    assert not checks.is_safe_to_show(c)
+    assert checks.check_explanation(plan, "Reps to spare, so do one more rep next time.")["ok_plain_words"]
