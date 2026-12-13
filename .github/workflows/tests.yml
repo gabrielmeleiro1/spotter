@@ -1,0 +1,33 @@
+# Runs the test suite and a syntax check of the frontend on every push and pull request.
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      # The CUDA packages are only for running Whisper on a GPU; the tests never load the model.
+      - name: Install dependencies
+        run: |
+          grep -v '^nvidia-' requirements.txt > ci-requirements.txt
+          pip install -r ci-requirements.txt
+
+      - name: Run tests
+        run: python -m pytest -q
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check the frontend JavaScript parses
+        run: node --check frontend/app.js
