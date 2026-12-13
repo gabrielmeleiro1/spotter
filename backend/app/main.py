@@ -6,8 +6,9 @@ import tempfile
 import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, Header, HTTPException, UploadFile
 from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session, func, select
 
@@ -254,9 +255,25 @@ def _user(db: Session, user_id: int) -> User:
     return user
 
 
+# The Authorization header ("Bearer <token>") that endpoints for one lifter's log read.
+AuthHeader = Annotated[str | None, Header()]
+
+
+def _authorized(db: Session, user_id: int, authorization: str | None) -> User:
+    """The lifter, if this request may see their log: always for a lifter without a PIN, otherwise only with
+    a valid token from logging in ('Authorization: Bearer <token>')."""
+    user = _user(db, user_id)
+    if user.pin_hash:
+        token = (authorization or "").removeprefix("Bearer ").strip()
+        t = db.get(AuthToken, token) if token else None
+        if not t or t.user_id != user.id or auth.token_expired(t.created_at):
+            raise HTTPException(401, f"Log in as {user.name} with your PIN.")
+    return user
+
+
 @app.post("/api/sessions")
-def start_session(body: SessionIn, db: Session = Depends(get_session)):
-    _user(db, body.user_id)
+def start_session(body: SessionIn, db: Session = Depends(get_session), authorization: AuthHeader = None):
+    _authorized(db, body.user_id, authorization)
     s = WorkoutSession(user_id=body.user_id, mode=body.mode if body.mode in ("voice", "manual") else "voice")
     db.add(s)
     db.commit()
@@ -318,9 +335,9 @@ def _plan(db: Session, user_id: int, exercise_id: str) -> PlanSuggestion | None:
 
 
 @app.post("/api/sets")
-def save_set(body: SetIn, db: Session = Depends(get_session)):
+def save_set(body: SetIn, db: Session = Depends(get_session), authorization: AuthHeader = None):
     """Called after the user confirms (or edits) the card. Returns the saved set and the next-session plan."""
-    _user(db, body.user_id)
+    _authorized(db, body.user_id, authorization)
     if body.exercise_id and body.exercise_id not in by_id():
         raise HTTPException(400, "unknown exercise_id")
     item = LoggedSet(**body.model_dump())
@@ -332,18 +349,19 @@ def save_set(body: SetIn, db: Session = Depends(get_session)):
 
 
 @app.delete("/api/sets/{set_id}")
-def delete_set(set_id: int, db: Session = Depends(get_session)):
+def delete_set(set_id: int, db: Session = Depends(get_session), authorization: AuthHeader = None):
     item = db.get(LoggedSet, set_id)
     if not item:
         raise HTTPException(404, "set not found")
+    _authorized(db, item.user_id, authorization)
     db.delete(item)
     db.commit()
     return {"ok": True}
 
 
 @app.get("/api/users/{user_id}/sets")
-def list_sets(user_id: int, limit: int = 100, db: Session = Depends(get_session)):
-    _user(db, user_id)
+def list_sets(user_id: int, limit: int = 100, db: Session = Depends(get_session), authorization: AuthHeader = None):
+    _authorized(db, user_id, authorization)
     return db.exec(
         select(LoggedSet).where(LoggedSet.user_id == user_id)
         .order_by(LoggedSet.created_at.desc(), LoggedSet.id.desc()).limit(limit)
@@ -351,9 +369,9 @@ def list_sets(user_id: int, limit: int = 100, db: Session = Depends(get_session)
 
 
 @app.get("/api/users/{user_id}/plan")
-def user_plan(user_id: int, db: Session = Depends(get_session)):
+def user_plan(user_id: int, db: Session = Depends(get_session), authorization: AuthHeader = None):
     """The individual plan: next session for every lift this user has logged, most recent first."""
-    _user(db, user_id)
+    _authorized(db, user_id, authorization)
     ids = db.exec(
         select(LoggedSet.exercise_id, func.max(LoggedSet.created_at).label("last"))
         .where(LoggedSet.user_id == user_id, LoggedSet.exercise_id.is_not(None))
@@ -363,8 +381,8 @@ def user_plan(user_id: int, db: Session = Depends(get_session)):
 
 
 @app.get("/api/users/{user_id}/plan/{exercise_id}", response_model=PlanSuggestion)
-def plan_one(user_id: int, exercise_id: str, db: Session = Depends(get_session)):
-    _user(db, user_id)
+def plan_one(user_id: int, exercise_id: str, db: Session = Depends(get_session), authorization: AuthHeader = None):
+    _authorized(db, user_id, authorization)
     plan = _plan(db, user_id, exercise_id)
     if not plan:
         raise HTTPException(404, "no sets logged for this exercise yet")
@@ -372,9 +390,9 @@ def plan_one(user_id: int, exercise_id: str, db: Session = Depends(get_session))
 
 
 @app.get("/api/users/{user_id}/stats")
-def user_stats(user_id: int, db: Session = Depends(get_session)):
+def user_stats(user_id: int, db: Session = Depends(get_session), authorization: AuthHeader = None):
     """Numbers for the 'You' page."""
-    user = _user(db, user_id)
+    user = _authorized(db, user_id, authorization)
     rows = db.exec(select(LoggedSet).where(LoggedSet.user_id == user_id).order_by(LoggedSet.created_at)).all()
 
     by_mode: dict[str, dict] = {}
