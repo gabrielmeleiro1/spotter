@@ -26,7 +26,9 @@ def add_column(conn: Connection, table: str, column: str, ddl: str) -> None:
         conn.exec_driver_sql(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
 
 
-MIGRATIONS: list[tuple[int, str, Callable[[Connection], None]]] = []
+MIGRATIONS: list[tuple[int, str, Callable[[Connection], None]]] = [
+    (1, "user.pin_hash for lifter PINs", lambda c: add_column(c, "user", "pin_hash", "VARCHAR")),
+]
 
 
 def migrate(conn: Connection) -> list[int]:

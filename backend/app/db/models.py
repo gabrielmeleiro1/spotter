@@ -14,6 +14,14 @@ class User(SQLModel, table=True):
     name: str = Field(index=True, unique=True)
     unit: str = "kg"
     created_at: datetime = Field(default_factory=_now)
+    pin_hash: str | None = None  # see auth.py; None means no PIN (the log is open, as before accounts)
+
+
+class AuthToken(SQLModel, table=True):
+    """A login: the phone sends this token with every request for a lifter who has a PIN."""
+    token: str = Field(primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True)
+    created_at: datetime = Field(default_factory=_now)
 
 
 class Session(SQLModel, table=True):

@@ -11,16 +11,17 @@ from fastapi import Depends, FastAPI, HTTPException, UploadFile
 from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session, func, select
 
-from . import pipeline, stt
+from . import auth, pipeline, stt
 from .config import FRONTEND_DIR, LLM_MODEL, WHISPER_MODEL
 from .db.database import get_session, init_db
-from .db.models import CustomExercise, LoggedSet, User
+from .db.models import AuthToken, CustomExercise, LoggedSet, User
 from .db.models import Session as WorkoutSession
 from .exercises.matcher import by_id, exercises, invalidate_cache, name_of, slug_id
 from .llm import client as llm
 from .llm.explainer import explain
 from .planner.rules import next_session
-from .schemas import ExerciseIn, LogResult, PlanSuggestion, SessionIn, SetEntry, SetIn, UserIn
+from .schemas import (ExerciseIn, LoginIn, LogResult, PinChangeIn, PlanSuggestion, SessionIn, SetEntry, SetIn, UserIn,
+                      UserOut)
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("spotter")
@@ -175,24 +176,75 @@ def delete_exercise(exercise_id: str, db: Session = Depends(get_session)):
 
 # ---------- users & sessions (one user per lifter) ----------
 
-@app.get("/api/users")
+def _out(user: User, token: str | None = None) -> UserOut:
+    return UserOut(id=user.id, name=user.name, unit=user.unit, created_at=user.created_at.isoformat(),
+                   has_pin=user.pin_hash is not None, token=token)
+
+
+def _issue_token(db: Session, user: User) -> str:
+    t = AuthToken(token=auth.new_token(), user_id=user.id)
+    db.add(t)
+    db.commit()
+    return t.token
+
+
+@app.get("/api/users", response_model=list[UserOut])
 def list_users(db: Session = Depends(get_session)):
-    return db.exec(select(User).order_by(User.name)).all()
+    return [_out(u) for u in db.exec(select(User).order_by(User.name)).all()]
 
 
-@app.post("/api/users")
+@app.post("/api/users", response_model=UserOut)
 def create_user(body: UserIn, db: Session = Depends(get_session)):
+    """Add a lifter, with an optional PIN. Adding a name that exists returns that lifter only if it has no PIN."""
     name = body.name.strip()
     if not name:
         raise HTTPException(400, "name required")
     existing = db.exec(select(User).where(User.name == name)).first()
     if existing:
-        return existing
-    user = User(name=name, unit=body.unit if body.unit in ("kg", "lb") else "kg")
+        if existing.pin_hash:
+            raise HTTPException(409, f"'{name}' already exists and has a PIN. Pick it from the list to log in.")
+        return _out(existing)
+    user = User(name=name, unit=body.unit if body.unit in ("kg", "lb") else "kg",
+                pin_hash=auth.hash_pin(body.pin) if body.pin else None)
     db.add(user)
     db.commit()
     db.refresh(user)
-    return user
+    return _out(user, _issue_token(db, user) if user.pin_hash else None)
+
+
+def _check_pin(user: User, pin: str | None) -> None:
+    """401 on a wrong PIN, 429 while locked out after too many wrong tries."""
+    if wait := auth.locked_for(user.id):
+        raise HTTPException(429, f"Too many wrong PINs. Try again in {wait} s.")
+    ok = bool(pin) and auth.verify_pin(pin, user.pin_hash)
+    auth.record_attempt(user.id, ok)
+    if not ok:
+        raise HTTPException(401, "Wrong PIN.")
+
+
+@app.post("/api/users/{user_id}/login", response_model=UserOut)
+def login(user_id: int, body: LoginIn, db: Session = Depends(get_session)):
+    """Check a lifter's PIN and hand out a token for the phone to keep."""
+    user = _user(db, user_id)
+    if not user.pin_hash:
+        return _out(user)
+    _check_pin(user, body.pin)
+    return _out(user, _issue_token(db, user))
+
+
+@app.put("/api/users/{user_id}/pin", response_model=UserOut)
+def change_pin(user_id: int, body: PinChangeIn, db: Session = Depends(get_session)):
+    """Set, change or remove a PIN. Changing or removing one needs the current PIN and logs out other devices."""
+    user = _user(db, user_id)
+    if user.pin_hash:
+        _check_pin(user, body.current_pin)
+        for t in db.exec(select(AuthToken).where(AuthToken.user_id == user.id)).all():
+            db.delete(t)
+    user.pin_hash = auth.hash_pin(body.new_pin) if body.new_pin else None
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return _out(user, _issue_token(db, user) if user.pin_hash else None)
 
 
 def _user(db: Session, user_id: int) -> User:

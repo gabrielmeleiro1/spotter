@@ -34,9 +34,33 @@ class LogResult(BaseModel):
     timings: dict[str, float] = {}  # seconds per step: "stt" (Whisper), "extract" (parse + matching)
 
 
+PIN = Field(default=None, pattern=r"^\d{4,8}$", description="4-8 digits")
+
+
 class UserIn(BaseModel):
     name: str
     unit: str = "kg"
+    pin: str | None = PIN
+
+
+class UserOut(BaseModel):
+    """A lifter as the API shows it: never the PIN hash."""
+    id: int
+    name: str
+    unit: str
+    created_at: str
+    has_pin: bool
+    token: str | None = None  # only right after creating the lifter or logging in
+
+
+class LoginIn(BaseModel):
+    pin: str
+
+
+class PinChangeIn(BaseModel):
+    """Set, change or (with new_pin None) remove a PIN. current_pin is needed when one is set."""
+    current_pin: str | None = None
+    new_pin: str | None = PIN
 
 
 class ExerciseIn(BaseModel):
