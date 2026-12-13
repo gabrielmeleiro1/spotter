@@ -15,6 +15,7 @@ const state = {
   plans: {},      // exercise_id -> latest PlanSuggestion for current user
   lastPlan: {},   // view -> plan shown in the side panel
   newUnit: "kg",
+  tokens: {},     // user id -> login token, for lifters with a PIN
 };
 
 // The full 1-10 effort scale. Halves from 6 up, because that is where lifters (and the voice parser:
@@ -32,13 +33,20 @@ const CELLS = 28;
 // ---------- helpers ----------
 
 async function api(path, opts = {}) {
-  const init = { ...opts };
+  const init = { ...opts, headers: {} };
   if (opts.json !== undefined) {
     init.method = init.method || "POST";
-    init.headers = { "Content-Type": "application/json" };
+    init.headers["Content-Type"] = "application/json";
     init.body = JSON.stringify(opts.json);
   }
+  const token = state.user && state.tokens[state.user.id];
+  if (token) init.headers.Authorization = `Bearer ${token}`;
   const res = await fetch(path, init);
+  // The current lifter's login ran out or was revoked (their PIN changed): ask for the PIN again.
+  if (res.status === 401 && state.user?.has_pin && !path.includes("/login") && !path.endsWith("/pin")) {
+    forgetToken(state.user.id);
+    openUserSheet(state.user);
+  }
   if (!res.ok) {
     let msg = `${res.status}`;
     try { msg = (await res.json()).detail || msg; } catch { /* not json */ }
@@ -92,7 +100,19 @@ function renderUser() {
   $$("[data-weight]").forEach((el) => (el.dataset.step = unit() === "lb" ? "5" : "2.5"));
 }
 
-async function openUserSheet() {
+function saveToken(userId, token) {
+  if (!token) return;
+  state.tokens[userId] = token;
+  store.set("spotter.tokens", state.tokens);
+}
+
+function forgetToken(userId) {
+  delete state.tokens[userId];
+  store.set("spotter.tokens", state.tokens);
+}
+
+// Opens the lifter list. With `needPin`, goes straight to that lifter's PIN prompt.
+async function openUserSheet(needPin = null) {
   state.users = await api("/api/users");
   const list = $("#user-list");
   list.innerHTML = state.users.length ? "" : '<p class="side-empty">No lifters yet. Add yourself below.</p>';
@@ -100,15 +120,58 @@ async function openUserSheet() {
     const b = document.createElement("button");
     b.type = "button";
     b.setAttribute("aria-current", String(u.id === state.user?.id));
-    b.innerHTML = `<span class="lifter-mark">${esc(u.name.slice(0, 1).toUpperCase())}</span><span>${esc(u.name)}</span><span class="unit">${esc(u.unit)}</span>`;
-    b.onclick = () => { selectUser(u); $("#user-sheet").close(); };
+    const lock = u.has_pin ? `<span class="lock" title="Has a PIN">${icon("lock")}</span>` : "";
+    b.innerHTML = `<span class="lifter-mark">${esc(u.name.slice(0, 1).toUpperCase())}</span><span>${esc(u.name)}</span>${lock}<span class="unit">${esc(u.unit)}</span>`;
+    b.onclick = () => pickUser(u);
     list.append(b);
   }
-  $("#user-sheet").showModal();
+  if (!$("#user-sheet").open) $("#user-sheet").showModal();
+  showPinLogin(needPin && state.users.find((u) => u.id === needPin.id)); // after showModal, so the PIN box gets focus
   if (!state.users.length) $("#user-form").elements.name.focus();
 }
 
+function pickUser(u) {
+  if (u.has_pin && !state.tokens[u.id]) return showPinLogin(u);
+  selectUser(u);
+  $("#user-sheet").close();
+}
+
+function showPinLogin(u) {
+  const box = $("#pin-login");
+  box.hidden = !u;
+  $("#user-list").hidden = Boolean(u);
+  $(".new-user").hidden = Boolean(u);
+  if (!u) return;
+  box.dataset.user = u.id;
+  $("#pin-login-label").textContent = `${u.name}'s PIN`;
+  const input = $("#pin-login-input");
+  input.value = "";
+  input.focus();
+}
+
+async function logIn() {
+  const u = state.users.find((x) => String(x.id) === $("#pin-login").dataset.user);
+  const pin = $("#pin-login-input").value.trim();
+  if (!u || !pin) return $("#pin-login-input").focus();
+  try {
+    const res = await api(`/api/users/${u.id}/login`, { json: { pin } });
+    saveToken(u.id, res.token);
+    showPinLogin(null);
+    selectUser(res);
+    $("#user-sheet").close();
+  } catch (err) {
+    notice(err.message);
+    $("#pin-login-input").select();
+  }
+}
+
+$("#pin-login-go").addEventListener("click", logIn);
+$("#pin-login-cancel").addEventListener("click", () => showPinLogin(null));
+$("#pin-login-input").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); logIn(); } });
+
 function selectUser(u) {
+  const { token: _token, ...user } = u;
+  u = user;
   state.user = u;
   state.plans = {};
   state.lastPlan = {};
@@ -131,18 +194,28 @@ $("#user-form").addEventListener("submit", async (e) => {
   const f = e.target.elements;
   const name = f.name.value.trim();
   if (!name) return f.name.focus();
-  const u = await api("/api/users", { json: { name, unit: state.newUnit } });
-  f.name.value = "";
-  selectUser(u);
-  $("#user-sheet").close();
+  const pin = f.pin.value.trim();
+  if (pin && !/^\d{4,8}$/.test(pin)) { notice("A PIN is 4 to 8 digits."); return f.pin.focus(); }
+  try {
+    const u = await api("/api/users", { json: { name, unit: state.newUnit, pin: pin || null } });
+    saveToken(u.id, u.token);
+    f.name.value = f.pin.value = "";
+    selectUser(u);
+    $("#user-sheet").close();
+  } catch (err) {
+    notice(err.message);
+  }
 });
-// Enter in the name box would otherwise "click" the first submit button in the form, which is the close button.
-$("#user-form").elements.name.addEventListener("keydown", (e) => {
-  if (e.key !== "Enter") return;
-  e.preventDefault();
-  $("#user-form").requestSubmit($('#user-form button[value="add"]'));
-});
+// Enter in the name or PIN box would otherwise "click" the first submit button in the form, which is the close button.
+for (const field of [$("#user-form").elements.name, $("#user-form").elements.pin]) {
+  field.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    $("#user-form").requestSubmit($('#user-form button[value="add"]'));
+  });
+}
 $("#user-sheet").addEventListener("cancel", (e) => { if (!state.user) e.preventDefault(); });
+$("#user-sheet").addEventListener("close", () => showPinLogin(null));
 
 function requireUser() {
   if (state.user) return true;
@@ -1060,9 +1133,42 @@ function renderSystem() {
     <div class="status-row"><span class="dot ${h.stt.ok ? "is-ok" : "is-error"}"></span><span>Speech to text</span><span>whisper ${esc(h.stt.model)}</span></div>
     <div class="status-row"><span class="dot ${h.llm.ok ? "is-ok" : "is-warn"}"></span><span>Language model</span><span>${h.llm.ok ? esc(h.llm.model) : "offline · rules + templates"}</span></div>
     <div class="status-row"><span class="dot is-ok"></span><span>Exercises</span><span><button type="button" class="link-inline" data-open-lifts>${esc(exLabel)}</button></span></div>
-    <div class="status-row"><span class="dot is-ok"></span><span>Host</span><span>${esc(location.host)}</span></div>`
+    <div class="status-row"><span class="dot is-ok"></span><span>Host</span><span>${esc(location.host)}</span></div>
+    ${state.user ? `<div class="status-row"><span class="dot ${state.user.has_pin ? "is-ok" : "is-warn"}"></span><span>PIN</span><span><button type="button" class="link-inline" data-open-pin>${state.user.has_pin ? "Change or remove" : "Set a PIN"}</button></span></div>` : ""}`
     : '<div class="status-row"><span class="dot is-error"></span><span>Server unreachable</span><span></span></div>';
 }
+
+// ---------- PIN ----------
+
+function openPinSheet() {
+  if (!state.user) return;
+  const f = $("#pin-form").elements;
+  f.current.value = f.next.value = "";
+  $("#pin-current-field").hidden = !state.user.has_pin;
+  $("#pin-sheet-h").textContent = state.user.has_pin ? `${state.user.name}'s PIN` : `Set a PIN for ${state.user.name}`;
+  $("#pin-sheet").showModal();
+  (state.user.has_pin ? f.current : f.next).focus();
+}
+
+$("[data-close-pin]").addEventListener("click", () => $("#pin-sheet").close());
+document.addEventListener("click", (e) => { if (e.target.closest("[data-open-pin]")) openPinSheet(); });
+$("#pin-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target.elements;
+  const next = f.next.value.trim();
+  if (next && !/^\d{4,8}$/.test(next)) { notice("A PIN is 4 to 8 digits."); return f.next.focus(); }
+  try {
+    const u = await api(`/api/users/${state.user.id}/pin`, {
+      method: "PUT", json: { current_pin: f.current.value.trim() || null, new_pin: next || null },
+    });
+    if (u.token) saveToken(u.id, u.token); else forgetToken(u.id);
+    selectUser(u);
+    $("#pin-sheet").close();
+    notice(u.has_pin ? "PIN saved" : "PIN removed");
+  } catch (err) {
+    notice(err.message);
+  }
+});
 
 // ---------- custom lifts ----------
 
@@ -1264,6 +1370,7 @@ window.addEventListener("hashchange", route);
 
 (async function boot() {
   state.sessions = store.get("spotter.sessions", {});
+  state.tokens = store.get("spotter.tokens", {});
   try {
     state.exercises = await api("/api/exercises");
   } catch {
@@ -1278,6 +1385,14 @@ window.addEventListener("hashchange", route);
       const users = await api("/api/users");
       state.user = users.find((u) => u.id === saved.id) || null;
     } catch { state.user = null; }
+  }
+  if (state.user?.has_pin && !state.tokens[state.user.id]) {
+    const locked = state.user;
+    state.user = null;
+    renderUser();
+    route();
+    openUserSheet(locked);
+    return;
   }
   renderUser();
   route();
