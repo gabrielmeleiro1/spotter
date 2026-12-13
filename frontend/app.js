@@ -18,9 +18,13 @@ const state = {
   tokens: {},     // user id -> login token, for lifters with a PIN
 };
 
-const RPE_OPTIONS = [6, 7, 8, 8.5, 9, 9.5, 10];
+// The full 1-10 effort scale. Halves from 6 up, because that is where lifters (and the voice parser:
+// "easy" 6.5, "moderate" 7.5, "hard" 8.5, "a grind" 9.5) tell sets apart.
+const RPE_OPTIONS = [1, 2, 3, 4, 5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10];
 const RPE_HELP = {
-  6: "Easy, 4+ reps left", 7: "3 reps left", 8: "2 reps left", 8.5: "Hard, 1–2 reps left",
+  1: "Barely any effort", 2: "Very light", 3: "Light, warm-up pace", 4: "Light, many reps left",
+  5: "Comfortable, 5+ reps left", 6: "Easy, 4 reps left", 6.5: "Easy, 3–4 reps left", 7: "Moderate, 3 reps left",
+  7.5: "Solid, 2–3 reps left", 8: "2 reps left", 8.5: "Hard, 1–2 reps left",
   9: "1 rep left", 9.5: "A grind, maybe 1 left", 10: "Nothing left",
 };
 const SESSION_GAP_MS = 3 * 60 * 60 * 1000; // start a new workout after 3 hours without a logged set
@@ -272,6 +276,87 @@ function setRpe(seg, v) {
 
 const getRpe = (seg) => (seg.dataset.value ? Number(seg.dataset.value) : null);
 
+// ---------- set by set ----------
+// Optional: when the sets did not all hit the same reps (e.g. 5, 5, 5, 4), the lifter opens this and
+// fixes the short ones. Boxes the lifter has not touched follow the Reps field.
+
+function renderSetReps(form) {
+  const box = $("[data-set-reps]", form);
+  if (box.hidden) return;
+  const f = form.elements;
+  const n = Math.min(20, Math.max(1, Number(f.sets.value) || 1));
+  const target = Number(f.reps.value) || 1;
+  const old = $$("input", box);
+  box.innerHTML = Array.from({ length: n }, (_, i) => {
+    const kept = old[i]?.dataset.edited ? old[i].value : target;
+    const edited = old[i]?.dataset.edited ? " data-edited=\"1\"" : "";
+    return `<label class="set-rep"><span>Set ${i + 1}</span>
+      <input class="field-input mono" type="number" inputmode="numeric" min="0" max="100" value="${esc(kept)}"${edited} aria-label="Reps in set ${i + 1}"></label>`;
+  }).join("");
+}
+
+function openSetReps(form, open) {
+  const box = $("[data-set-reps]", form);
+  box.hidden = !open;
+  if (!open) box.innerHTML = "";
+  $("[data-set-toggle]", form).textContent = open ? "All sets the same" : "Reps differed between sets?";
+  renderSetReps(form);
+}
+
+// Reps per set, or null when the editor is closed or every set matches the Reps field.
+function getSetReps(form) {
+  const box = $("[data-set-reps]", form);
+  if (box.hidden) return null;
+  const reps = $$("input", box).map((i) => Math.max(0, Math.min(100, Math.round(Number(i.value) || 0))));
+  const target = Number(form.elements.reps.value);
+  return reps.every((r) => r === target) ? null : reps;
+}
+
+for (const form of [$("#confirm"), $("#manual")]) {
+  $("[data-set-toggle]", form).addEventListener("click", () => openSetReps(form, $("[data-set-reps]", form).hidden));
+  form.addEventListener("input", (e) => {
+    if (e.target.closest("[data-set-reps]")) e.target.dataset.edited = "1";
+    else if (e.target.name === "sets" || e.target.name === "reps") renderSetReps(form);
+  });
+}
+
+const setsText = (s) => (s.set_reps?.length ? s.set_reps.join("/") : `${s.sets} × ${s.reps}`);
+
+// ---------- plate calculator ----------
+
+// Standard Olympic bar and the plates most gyms have, heaviest first.
+const BAR = { kg: 20, lb: 45 };
+const PLATES = { kg: [25, 20, 15, 10, 5, 2.5, 1.25], lb: [45, 35, 25, 10, 5, 2.5] };
+
+const isBarbell = (exId) => state.exercises.find((e) => e.id === exId)?.equipment === "barbell";
+
+// Plates to load on each side of the bar, heaviest first. Works in hundredths so 1.25 adds up exactly.
+// Returns null when the weight is below the bar; `rest` is what the plates cannot make (per side).
+function platesPerSide(weight, u) {
+  const bar = BAR[u] ?? BAR.kg;
+  if (weight == null || weight < bar) return null;
+  let left = Math.round(((weight - bar) / 2) * 100);
+  const plates = [];
+  for (const p of PLATES[u] ?? PLATES.kg) {
+    const step = Math.round(p * 100);
+    while (left >= step) { plates.push(p); left -= step; }
+  }
+  return { bar, plates, rest: left / 100 };
+}
+
+// "Per side: 25 · 5 · 1.25" as plate chips, for barbell lifts only. Empty string otherwise.
+function plateLine(exId, weight, u) {
+  if (!isBarbell(exId)) return "";
+  const r = platesPerSide(weight, u);
+  if (!r) return "";
+  const chips = r.plates.length
+    ? r.plates.map((p) => `<span class="plate" data-size="${PLATES[u]?.indexOf(p) ?? 0}">${fmtNum(p)}</span>`).join("")
+    : '<span class="plates-empty">empty bar</span>';
+  const rest = r.rest ? `<span class="plates-rest">+${fmtNum(r.rest)} ${esc(u)} each side not possible</span>` : "";
+  return `<span class="plates" title="${fmtNum(r.bar)} ${esc(u)} bar">
+    <span class="plates-label">Per side</span>${chips}${rest}</span>`;
+}
+
 function planBlock(p, heading = "Next time") {
   const w = p.next_weight == null ? "bodyweight" : `${fmtNum(p.next_weight)} ${p.unit}`;
   const last = p.last || {};
@@ -281,13 +366,14 @@ function planBlock(p, heading = "Next time") {
       <span class="eyebrow">${esc(heading)}</span>
       <span class="plan-lift">${esc(p.exercise_name || p.exercise_id)}</span>
       <div class="plan-numbers">${p.next_sets} × ${p.next_reps} <small>@ ${esc(w)}</small></div>
+      ${plateLine(p.exercise_id, p.next_weight, p.unit)}
       <p class="plan-why">${esc(p.explanation)}</p>
       <div class="plan-meta">
         <span class="tag">${esc(p.rule.replaceAll("_", " "))}</span>
         <span class="tag">${p.explained_by === "llm" ? "qwen" : "template"}</span>
       </div>
       <div class="plan-delta">
-        <span>Last</span><b>${last.sets ?? "–"} × ${last.reps ?? "–"} @ ${esc(lastW)}${last.rpe ? ` · RPE ${fmtNum(last.rpe)}` : ""}</b>
+        <span>Last</span><b>${last.sets != null ? esc(setsText(last)) : "–"} @ ${esc(lastW)}${last.rpe ? ` · RPE ${fmtNum(last.rpe)}` : ""}</b>
         <span>Next</span><b>${p.next_sets} × ${p.next_reps} @ ${esc(w)}</b>
       </div>
     </div>`;
@@ -295,8 +381,10 @@ function planBlock(p, heading = "Next time") {
 
 const HOW = {
   voice: ["Hold the button.", "Say the lift, sets × reps and weight, e.g. “squats, four sets of five at 80”.",
-    "Add how it felt: easy, hard, a grind.", "Let go, check the card and save."],
-  manual: ["Pick the lift. It fills in from your plan.", "Adjust sets, reps and weight.", "Tap an effort if you want.", "Save set."],
+    "Add how it felt: easy, hard, a grind.", "Let go, check the card and save.",
+    "Done for the day? Tap Finish workout."],
+  manual: ["Pick the lift. It fills in from your plan.", "Adjust sets, reps and weight.", "Tap an effort if you want.", "Save set.",
+    "Done for the day? Tap Finish workout."],
 };
 
 // The side panel only shows a plan; when there is none it stays empty and the page uses one column.
@@ -321,7 +409,7 @@ function setRow(s) {
       <span class="tile-mark ${s.mode === "voice" ? "is-voice" : ""}" title="${esc(s.mode)}">${icon(s.mode === "voice" ? "mic" : "keys")}</span>
       <div class="row-text"><span class="row-title">${esc(exName(s.exercise_id, s.exercise_spoken))}</span>
         <span class="row-sub">${esc(bits.join(" · "))}</span></div>
-      <span class="row-end">${s.sets} × ${s.reps} · ${esc(fmtWeight(s.weight, s.unit))}</span>
+      <span class="row-end">${esc(setsText(s))} · ${esc(fmtWeight(s.weight, s.unit))}</span>
       <button class="btn btn-ghost btn-icon btn-sm row-del" data-del="${s.id}" aria-label="Delete set">${icon("x")}</button>
     </div>`;
 }
@@ -368,18 +456,282 @@ async function renderToday(view) {
   const today = new Date().toDateString();
   const todays = sets.filter((s) => toDate(s.created_at).toDateString() === today);
   meta.textContent = todays.length ? `${todays.length} today` : "";
-  slot.innerHTML = todays.length
+  const ids = workoutSessionIds();
+  const current = sets.filter((s) => s.session_id != null && ids.includes(s.session_id));
+  slot.innerHTML = (current.length ? workoutBar(current) : "") + (todays.length
     ? `<div class="section-head"><span class="eyebrow">Today</span><span class="section-note mono">${todays.reduce((a, s) => a + s.sets, 0)} sets</span></div>
        <div class="rows">${todays.map(setRow).join("")}</div>`
-    : "";
+    : "");
 }
 
 async function saveSet(payload) {
   const body = { user_id: state.user.id, session_id: await sessionId(payload.mode), unit: unit(), ...payload };
   const { plan } = await api("/api/sets", { json: body });
   if (plan) state.plans[plan.exercise_id] = plan;
+  startRest(body);
   return plan;
 }
+
+// ---------- rest timer ----------
+// Starts when a set is saved. Counts down from an end time, so it stays right if the phone sleeps.
+
+const rest = { bar: $("#rest-bar"), end: 0, total: 0, timer: null, set: null, warned: false };
+const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+
+// Common strength-training guidance: heavy low-rep work needs the longest rest, light or bodyweight work
+// the shortest, and a near-failure set gets an extra minute. The lifter can still adjust it with -30/+30.
+function restSeconds(set) {
+  const heavy = set.weight != null && set.reps <= 5;
+  const light = set.weight == null || set.reps >= 12;
+  const base = heavy ? 180 : light ? 90 : 120;
+  return base + (set.rpe != null && set.rpe >= 9 ? 60 : 0);
+}
+
+function restReason(set) {
+  const kind = set.weight != null && set.reps <= 5 ? "heavy set" : set.weight == null ? "bodyweight set"
+    : set.reps >= 12 ? "light set" : "moderate set";
+  return set.rpe != null && set.rpe >= 9 ? `${kind}, near failure` : kind;
+}
+
+function startRest(set) {
+  rest.set = set;
+  rest.total = restSeconds(set);
+  rest.end = Date.now() + rest.total * 1000;
+  $("#rest-sub").textContent = `After ${exName(set.exercise_id, set.exercise_spoken)} ${set.sets} × ${set.reps} · ${restReason(set)}`;
+  showRestBar(true);
+  rest.bar.classList.remove("is-done");
+  clearInterval(rest.timer);
+  rest.timer = setInterval(tickRest, 250);
+  rest.warned = rest.total <= 20;
+  renderSpeakToggle();
+  say(`Saved. ${spokenSet(set)}. Rest ${spokenTime(rest.total)}.`);
+  tickRest();
+}
+
+function tickRest() {
+  const left = Math.max(0, Math.ceil((rest.end - Date.now()) / 1000));
+  $("#rest-left").textContent = mmss(left);
+  $("#rest-progress").style.transform = `scaleX(${rest.total ? 1 - left / rest.total : 1})`;
+  if (left === 10 && !rest.warned) { rest.warned = true; say("10 seconds."); }
+  if (left === 0) finishRest();
+}
+
+function finishRest() {
+  clearInterval(rest.timer);
+  rest.bar.classList.add("is-done");
+  $("#rest-left").textContent = "Go";
+  say("Rest over. Time for your next set.");
+  navigator.vibrate?.([200, 100, 200]);
+  setTimeout(() => { if (rest.bar.classList.contains("is-done")) showRestBar(false); }, 8000);
+}
+
+function stopRest() {
+  clearInterval(rest.timer);
+  window.speechSynthesis?.cancel();
+  showRestBar(false);
+}
+
+// The page lifts its notices above the bar while it is showing.
+function showRestBar(on) {
+  rest.bar.hidden = !on;
+  document.body.classList.toggle("has-rest", on);
+}
+
+$$("[data-rest-add]", rest.bar).forEach((b) => b.addEventListener("click", () => {
+  if (rest.bar.classList.contains("is-done")) return;
+  const add = Number(b.dataset.restAdd) * 1000;
+  rest.end = Math.max(Date.now(), rest.end + add);
+  rest.total = Math.max(1, rest.total + add / 1000);
+  tickRest();
+}));
+$("[data-rest-skip]", rest.bar).addEventListener("click", stopRest);
+
+// ---------- spoken cues ----------
+// Hands-free: the phone says the saved set and the rest time, warns at 10 seconds and says when rest is over.
+// On by default for sets logged by voice; the speaker button turns it on or off for good.
+
+function speechOn() {
+  const choice = store.get("spotter.speak");
+  return choice ?? rest.set?.mode === "voice";
+}
+
+function say(text) {
+  if (!speechOn() || !window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "en-US";
+  window.speechSynthesis.speak(u);
+}
+
+const spokenNum = (n) => String(n).replace(".", " point ");
+function spokenSet(s) {
+  const load = s.weight == null ? "bodyweight" : `at ${spokenNum(s.weight)} ${s.unit === "lb" ? "pounds" : "kilos"}`;
+  return `${exName(s.exercise_id, s.exercise_spoken)}, ${s.sets} by ${s.reps} ${load}`;
+}
+function spokenTime(sec) {
+  const m = Math.floor(sec / 60), s = sec % 60;
+  const mins = m ? `${m} minute${m === 1 ? "" : "s"}` : "";
+  return [mins, s ? `${s} seconds` : ""].filter(Boolean).join(" and ") || "0 seconds";
+}
+
+function renderSpeakToggle() {
+  const on = speechOn();
+  const b = $("#rest-speak");
+  b.setAttribute("aria-pressed", String(on));
+  b.setAttribute("aria-label", on ? "Stop speaking rest cues" : "Speak rest cues");
+  b.innerHTML = icon(on ? "sound" : "mute");
+  b.classList.toggle("is-on", on);
+}
+
+$("#rest-speak").addEventListener("click", () => {
+  store.set("spotter.speak", !speechOn());
+  if (!speechOn()) window.speechSynthesis?.cancel();
+  renderSpeakToggle();
+});
+
+// ---------- end of workout ----------
+
+// Sessions of the workout in progress: this lifter's voice and manual sessions that have not timed out.
+function workoutSessionIds() {
+  if (!state.user) return [];
+  return ["voice", "manual"]
+    .map((m) => state.sessions[`${state.user.id}:${m}`])
+    .filter((s) => s && Date.now() - s.at < SESSION_GAP_MS)
+    .map((s) => s.id);
+}
+
+function workoutBar(current) {
+  const lifts = new Set(current.map((s) => s.exercise_id || s.exercise_spoken)).size;
+  const first = current.reduce((a, s) => (toDate(s.created_at) < toDate(a.created_at) ? s : a));
+  return `
+    <div class="workout-bar">
+      <span class="tile-mark is-live">${icon("bar")}</span>
+      <div class="row-text"><span class="row-title">Workout in progress</span>
+        <span class="row-sub mono">${lifts} lift${lifts === 1 ? "" : "s"} · ${current.reduce((a, s) => a + s.sets, 0)} sets · since ${hhmm(first.created_at)}</span></div>
+      <button type="button" class="btn btn-primary btn-sm" data-finish-workout>${icon("check")}Finish workout</button>
+    </div>`;
+}
+
+// How next time differs from last time, as a short coloured badge.
+function changeBadge(p) {
+  const last = p.last || {};
+  const dw = p.next_weight != null && last.weight != null ? p.next_weight - last.weight : 0;
+  const dr = (p.next_reps ?? 0) - (last.reps ?? 0);
+  if (dw > 0) return `<span class="delta is-up">+${fmtNum(dw)} ${esc(p.unit)}</span>`;
+  if (dw < 0) return `<span class="delta is-down">−${fmtNum(-dw)} ${esc(p.unit)}</span>`;
+  if (dr > 0) return `<span class="delta is-up">+${dr} rep${dr === 1 ? "" : "s"}</span>`;
+  return '<span class="delta is-hold">hold</span>';
+}
+
+const entryText = (e) => `${e.set_reps?.length ? e.set_reps.join("/") : `${e.sets}×${e.reps}`} @ ${fmtWeight(e.weight, e.unit)}${e.rpe ? ` · RPE ${fmtNum(e.rpe)}` : ""}`;
+const whenText = (w) => {
+  const day = toDate(w.started_at).toLocaleDateString([], { weekday: "long", day: "numeric", month: "short" });
+  return `${day} · ${hhmm(w.started_at)}–${hhmm(w.ended_at)} · ${w.minutes} min`;
+};
+
+// Finish workout: what was done, before anything is saved.
+function renderReview(w) {
+  $("#workout-when").textContent = whenText(w);
+  const t = w.totals;
+  const vol = t.volume >= 10000 ? `${(t.volume / 1000).toFixed(1)}k` : t.volume;
+  const stats = [[t.lifts, "Lifts"], [t.sets, "Sets"], [t.reps, "Reps"], [vol, `Volume (${w.unit})`]]
+    .map(([b, s]) => `<div class="stat"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
+  const done = w.lifts.map((lf) => `
+    <div class="done-item">
+      <div class="row-text"><span class="row-title">${esc(lf.exercise_name)}</span>
+        <span class="row-sub mono">${lf.entries.map((e) => esc(entryText(e))).join("<br>")}</span></div>
+      <span class="row-sub mono">${lf.volume ? `${esc(fmtNum(lf.volume))} ${esc(w.unit)}` : "BW"}</span>
+    </div>`).join("");
+  $("#workout-body").innerHTML = `
+    <div class="stats stats-compact">${stats}</div>
+    <div class="section-head"><span class="eyebrow">What you did</span></div>
+    <div class="done-list">${done}</div>
+    <p class="sheet-note workout-hint">End the workout to save it and get the full plan for your next session.</p>`;
+}
+
+// End workout: the saved plan for next time, one card per lift.
+function renderNext(w, { fresh = false } = {}) {
+  const saved = w.saved_at ? toDate(w.saved_at).toLocaleDateString([], { day: "numeric", month: "short" }) : "";
+  $("#next-when").innerHTML = fresh
+    ? '<span class="dot is-ok"></span>Saved to your account'
+    : `<span class="mono">From your workout on ${esc(saved)}</span>`;
+  const plans = w.next_session.map((p, i) => `
+    <div class="next-item">
+      <span class="row-num">${String(i + 1).padStart(2, "0")}</span>
+      <div class="row-text">
+        <span class="row-title">${esc(p.exercise_name || p.exercise_id)}</span>
+        <span class="row-sub why">${esc(p.explanation)}</span>
+      </div>
+      <div class="next-end">
+        <span class="next-numbers">${p.next_sets} × ${p.next_reps}</span>
+        <span class="row-sub mono">${esc(fmtWeight(p.next_weight, p.unit))}</span>
+        ${changeBadge(p)}
+      </div>
+    </div>`).join("");
+  const unplanned = w.lifts.filter((lf) => !lf.exercise_id).map((lf) => lf.exercise_name);
+  const n = w.next_session.length;
+  const sets = w.next_session.reduce((a, p) => a + p.next_sets, 0);
+  $("#next-body").innerHTML = `
+    <div class="workout-overview"><p>${esc(w.overview)}</p></div>
+    <div class="section-head"><span class="eyebrow">${n} lift${n === 1 ? "" : "s"} · ${sets} sets</span><span class="section-note">Rules pick the numbers</span></div>
+    ${plans ? `<div class="next-list">${plans}</div>` : '<p class="empty">No recognised lifts to plan. Pick a lift on each set to get a plan.</p>'}
+    ${unplanned.length ? `<p class="sheet-note">Not planned (no matching lift): ${esc(unplanned.join(", "))}.</p>` : ""}`;
+}
+
+async function finishWorkout(btn) {
+  if (!requireUser()) return;
+  const label = btn.innerHTML;
+  btn.disabled = true;
+  btn.textContent = "Reviewing workout…";
+  try {
+    renderReview(await api("/api/workouts/end", { json: { user_id: state.user.id, session_ids: workoutSessionIds() } }));
+    $("#workout-sheet").showModal();
+  } catch (err) {
+    notice(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = label;
+  }
+}
+
+// Save the workout and its plan to the account, close this lifter's sessions so the next set starts a
+// new workout, then show the plan for next time.
+async function endWorkout(btn) {
+  btn.disabled = true;
+  btn.textContent = "Saving…";
+  try {
+    const saved = await api("/api/workouts", { json: { user_id: state.user.id, session_ids: workoutSessionIds() } });
+    for (const m of ["voice", "manual"]) delete state.sessions[`${state.user.id}:${m}`];
+    store.set("spotter.sessions", state.sessions);
+    state.lastPlan = {};
+    $("#workout-sheet").close();
+    renderNext(saved, { fresh: true });
+    $("#next-sheet").showModal();
+    refresh();
+  } catch (err) {
+    notice(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "End workout";
+  }
+}
+
+document.addEventListener("click", (e) => {
+  const fin = e.target.closest("[data-finish-workout]");
+  if (fin) finishWorkout(fin);
+});
+$$("[data-workout-close]").forEach((b) => b.addEventListener("click", () => $("#workout-sheet").close()));
+$$("[data-next-close]").forEach((b) => b.addEventListener("click", () => $("#next-sheet").close()));
+$("[data-workout-done]").addEventListener("click", (e) => endWorkout(e.currentTarget));
+$("#last-workout-btn").addEventListener("click", async () => {
+  if (!state.user) return;
+  try {
+    renderNext(await api(`/api/users/${state.user.id}/workouts/latest`));
+    $("#next-sheet").showModal();
+  } catch (err) {
+    notice(err.message);
+  }
+});
 
 // ---------- rail ----------
 
@@ -541,6 +893,8 @@ function showConfirm(result) {
   const uEl = $("[data-unit]", voice.card);
   if (uEl) uEl.textContent = `(${e.unit || unit()})`;
   setRpe($("[data-rpe]", voice.card), e.rpe ?? null);
+  openSetReps(voice.card, false);
+  renderVoicePlates();
   $("#transcript").textContent = result.transcript;
   const llm = result.parser === "llm";
   $("#parser-badge").innerHTML = `<span class="dot ${llm ? "is-ok" : "is-warn"}"></span>${llm ? "Read by Qwen" : "Read by rules"}`;
@@ -556,7 +910,16 @@ function showConfirm(result) {
   voice.card.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
+function renderVoicePlates() {
+  const f = voice.card.elements;
+  const w = Number(f.weight.value);
+  $("#voice-plates").innerHTML = w > 0 ? plateLine(f.exercise_id.value, w, voice.parsed?.entry?.unit || unit()) : "";
+}
+voice.card.elements.weight.addEventListener("input", renderVoicePlates);
+voice.card.elements.exercise_id.addEventListener("change", renderVoicePlates);
+
 function resetVoice() {
+  openSetReps(voice.card, false);
   voice.card.hidden = true;
   voice.parsed = null;
   voice.startedAt = null;
@@ -583,6 +946,7 @@ voice.card.addEventListener("submit", async (e) => {
     reps: Number(f.reps.value),
     weight: f.weight.value === "" ? null : Number(f.weight.value),
     rpe: getRpe($("[data-rpe]", voice.card)),
+    set_reps: getSetReps(voice.card),
   };
   const e0 = p.entry;
   const edited = entry.exercise_id !== (p.exercise_id || null) || entry.sets !== e0.sets || entry.reps !== e0.reps
@@ -611,13 +975,21 @@ const markManualStart = () => { manual.startedAt ??= performance.now(); };
 manual.form.addEventListener("pointerdown", markManualStart, true);
 manual.form.addEventListener("focusin", markManualStart);
 
+function renderManualPlates() {
+  const f = manual.form.elements;
+  const w = Number(f.weight.value);
+  $("#manual-plates").innerHTML = w > 0 ? plateLine(f.exercise_id.value, w, unit()) : "";
+}
+
 $$(".stepper", manual.form).forEach((st) => {
   const input = $("input", st);
   const step = () => Number(st.dataset.step);
   const clamp = (v) => Math.min(Number(st.dataset.max), Math.max(Number(st.dataset.min), v));
-  $("[data-dec]", st).onclick = () => (input.value = clamp((Number(input.value) || 0) - step()));
-  $("[data-inc]", st).onclick = () => (input.value = clamp((Number(input.value) || 0) + step()));
+  const set = (v) => { input.value = clamp(v); input.dispatchEvent(new Event("input", { bubbles: true })); };
+  $("[data-dec]", st).onclick = () => set((Number(input.value) || 0) - step());
+  $("[data-inc]", st).onclick = () => set((Number(input.value) || 0) + step());
 });
+manual.form.elements.weight.addEventListener("input", renderManualPlates);
 
 manual.form.elements.exercise_id.addEventListener("change", (e) => {
   // Prefill with the plan for this lift, like Strong/Hevy show "previous".
@@ -629,6 +1001,7 @@ manual.form.elements.exercise_id.addEventListener("change", (e) => {
     f.sets.value = p.next_sets;
     f.reps.value = p.next_reps;
     f.weight.value = p.next_weight ?? "";
+    renderSetReps(manual.form);
   } else {
     const ex = state.exercises.find((x) => x.id === id);
     if (ex?.bodyweight) f.weight.value = "";
@@ -636,6 +1009,7 @@ manual.form.elements.exercise_id.addEventListener("change", (e) => {
   }
   state.lastPlan.manual = p;
   renderSide("manual");
+  renderManualPlates();
 });
 
 manual.form.addEventListener("submit", async (e) => {
@@ -650,9 +1024,11 @@ manual.form.addEventListener("submit", async (e) => {
       exercise_spoken: exName(f.exercise_id.value),
       sets: Number(f.sets.value), reps: Number(f.reps.value), weight: weight > 0 ? weight : null,
       rpe: getRpe($("[data-rpe]", manual.form)),
+      set_reps: getSetReps(manual.form),
       log_seconds: manual.startedAt ? (performance.now() - manual.startedAt) / 1000 : null,
     });
     manual.startedAt = null;
+    openSetReps(manual.form, false);
     setRpe($("[data-rpe]", manual.form), null);
     notice("Set saved");
     state.lastPlan.manual = plan;
@@ -683,15 +1059,18 @@ async function renderYou() {
     $("#you-meta").textContent = "";
     $("#stats").innerHTML = $("#plans").innerHTML = $("#progress").innerHTML = $("#compare").innerHTML = "";
     $("#history").innerHTML = '<p class="empty">Pick who is lifting to see a plan.</p>';
+    $("#last-workout-btn").hidden = true;
     return;
   }
   $("#you-h").textContent = state.user.name;
   $("#you-meta").textContent = unit();
-  const [stats, plans, sets] = await Promise.all([
+  const [stats, plans, sets, workouts] = await Promise.all([
     api(`/api/users/${state.user.id}/stats`),
     api(`/api/users/${state.user.id}/plan`),
     api(`/api/users/${state.user.id}/sets?limit=200`),
+    api(`/api/users/${state.user.id}/workouts?limit=1`),
   ]);
+  $("#last-workout-btn").hidden = !workouts.length;
 
   const vol = stats.volume >= 10000 ? `${(stats.volume / 1000).toFixed(1)}k` : stats.volume;
   $("#stats").innerHTML = [
@@ -705,6 +1084,7 @@ async function renderYou() {
           <span class="row-num">${String(i + 1).padStart(2, "0")}</span>
           <div class="row-text"><span class="row-title">${esc(p.exercise_name)}</span>
             <span class="row-sub why">${esc(p.explanation)}</span>
+            ${plateLine(p.exercise_id, p.next_weight, p.unit)}
             <span class="plan-meta" style="margin-top:8px"><span class="tag">${esc(p.rule.replaceAll("_", " "))}</span><span class="tag">${p.explained_by === "llm" ? "qwen" : "template"}</span></span></div>
           <span class="row-end">${p.next_sets} × ${p.next_reps} · ${esc(fmtWeight(p.next_weight, p.unit))}</span>
         </div>`).join("")
