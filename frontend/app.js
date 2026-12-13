@@ -395,8 +395,126 @@ async function saveSet(payload) {
   const body = { user_id: state.user.id, session_id: await sessionId(payload.mode), unit: unit(), ...payload };
   const { plan } = await api("/api/sets", { json: body });
   if (plan) state.plans[plan.exercise_id] = plan;
+  startRest(body);
   return plan;
 }
+
+// ---------- rest timer ----------
+// Starts when a set is saved. Counts down from an end time, so it stays right if the phone sleeps.
+
+const rest = { bar: $("#rest-bar"), end: 0, total: 0, timer: null, set: null, warned: false };
+const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+
+// Common strength-training guidance: heavy low-rep work needs the longest rest, light or bodyweight work
+// the shortest, and a near-failure set gets an extra minute. The lifter can still adjust it with -30/+30.
+function restSeconds(set) {
+  const heavy = set.weight != null && set.reps <= 5;
+  const light = set.weight == null || set.reps >= 12;
+  const base = heavy ? 180 : light ? 90 : 120;
+  return base + (set.rpe != null && set.rpe >= 9 ? 60 : 0);
+}
+
+function restReason(set) {
+  const kind = set.weight != null && set.reps <= 5 ? "heavy set" : set.weight == null ? "bodyweight set"
+    : set.reps >= 12 ? "light set" : "moderate set";
+  return set.rpe != null && set.rpe >= 9 ? `${kind}, near failure` : kind;
+}
+
+function startRest(set) {
+  rest.set = set;
+  rest.total = restSeconds(set);
+  rest.end = Date.now() + rest.total * 1000;
+  $("#rest-sub").textContent = `After ${exName(set.exercise_id, set.exercise_spoken)} ${set.sets} × ${set.reps} · ${restReason(set)}`;
+  showRestBar(true);
+  rest.bar.classList.remove("is-done");
+  clearInterval(rest.timer);
+  rest.timer = setInterval(tickRest, 250);
+  rest.warned = rest.total <= 20;
+  renderSpeakToggle();
+  say(`Saved. ${spokenSet(set)}. Rest ${spokenTime(rest.total)}.`);
+  tickRest();
+}
+
+function tickRest() {
+  const left = Math.max(0, Math.ceil((rest.end - Date.now()) / 1000));
+  $("#rest-left").textContent = mmss(left);
+  $("#rest-progress").style.transform = `scaleX(${rest.total ? 1 - left / rest.total : 1})`;
+  if (left === 10 && !rest.warned) { rest.warned = true; say("10 seconds."); }
+  if (left === 0) finishRest();
+}
+
+function finishRest() {
+  clearInterval(rest.timer);
+  rest.bar.classList.add("is-done");
+  $("#rest-left").textContent = "Go";
+  say("Rest over. Time for your next set.");
+  navigator.vibrate?.([200, 100, 200]);
+  setTimeout(() => { if (rest.bar.classList.contains("is-done")) showRestBar(false); }, 8000);
+}
+
+function stopRest() {
+  clearInterval(rest.timer);
+  window.speechSynthesis?.cancel();
+  showRestBar(false);
+}
+
+// The page lifts its notices above the bar while it is showing.
+function showRestBar(on) {
+  rest.bar.hidden = !on;
+  document.body.classList.toggle("has-rest", on);
+}
+
+$$("[data-rest-add]", rest.bar).forEach((b) => b.addEventListener("click", () => {
+  if (rest.bar.classList.contains("is-done")) return;
+  const add = Number(b.dataset.restAdd) * 1000;
+  rest.end = Math.max(Date.now(), rest.end + add);
+  rest.total = Math.max(1, rest.total + add / 1000);
+  tickRest();
+}));
+$("[data-rest-skip]", rest.bar).addEventListener("click", stopRest);
+
+// ---------- spoken cues ----------
+// Hands-free: the phone says the saved set and the rest time, warns at 10 seconds and says when rest is over.
+// On by default for sets logged by voice; the speaker button turns it on or off for good.
+
+function speechOn() {
+  const choice = store.get("spotter.speak");
+  return choice ?? rest.set?.mode === "voice";
+}
+
+function say(text) {
+  if (!speechOn() || !window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "en-US";
+  window.speechSynthesis.speak(u);
+}
+
+const spokenNum = (n) => String(n).replace(".", " point ");
+function spokenSet(s) {
+  const load = s.weight == null ? "bodyweight" : `at ${spokenNum(s.weight)} ${s.unit === "lb" ? "pounds" : "kilos"}`;
+  return `${exName(s.exercise_id, s.exercise_spoken)}, ${s.sets} by ${s.reps} ${load}`;
+}
+function spokenTime(sec) {
+  const m = Math.floor(sec / 60), s = sec % 60;
+  const mins = m ? `${m} minute${m === 1 ? "" : "s"}` : "";
+  return [mins, s ? `${s} seconds` : ""].filter(Boolean).join(" and ") || "0 seconds";
+}
+
+function renderSpeakToggle() {
+  const on = speechOn();
+  const b = $("#rest-speak");
+  b.setAttribute("aria-pressed", String(on));
+  b.setAttribute("aria-label", on ? "Stop speaking rest cues" : "Speak rest cues");
+  b.innerHTML = icon(on ? "sound" : "mute");
+  b.classList.toggle("is-on", on);
+}
+
+$("#rest-speak").addEventListener("click", () => {
+  store.set("spotter.speak", !speechOn());
+  if (!speechOn()) window.speechSynthesis?.cancel();
+  renderSpeakToggle();
+});
 
 // ---------- end of workout ----------
 
