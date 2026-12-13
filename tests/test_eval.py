@@ -3,7 +3,7 @@ import pytest
 
 from backend.app.exercises.matcher import by_id, name_of
 from backend.app.llm.explainer import template
-from backend.app.planner.rules import RULES, next_session
+from backend.app.planner.rules import PER_SET_RULES, RULES, next_session
 from backend.app.schemas import SetEntry
 from eval.common import compare, load_script, normalise
 from eval.explanation_check import SCENARIOS, check_explanation
@@ -47,4 +47,4 @@ def test_explanation_scenarios_cover_all_rules():
         seen_rules.add(plan.rule)
         checks = check_explanation(plan, template(plan))
         assert checks["ok_words"] and checks["ok_next_weight"] and checks["ok_no_invented_nums"], (sid, checks)
-    assert seen_rules == set(RULES)
+    assert seen_rules == set(RULES) - PER_SET_RULES  # per-set rules are tested in test_planner.py

@@ -25,6 +25,11 @@
     <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
     <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></symbol>
     <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0V4ZM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M10 17h4v3h-4z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4ZM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4ZM17 9l5 6M22 9l-5 6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
     <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
   </svg>
 
@@ -111,6 +116,11 @@
                 <label class="field"><span class="field-label">Reps</span><input class="field-input mono" name="reps" type="number" inputmode="numeric" min="1" max="100" required></label>
                 <label class="field"><span class="field-label">Weight <span data-unit></span></span><input class="field-input mono" name="weight" type="number" inputmode="decimal" step="0.5" min="0" placeholder="BW"></label>
               </div>
+              <div class="set-detail" data-set-detail>
+                <button type="button" class="field-action" data-set-toggle>Reps differed between sets?</button>
+                <div class="set-reps" data-set-reps hidden></div>
+              </div>
+              <div class="plates-slot" id="voice-plates" aria-live="polite"></div>
               <div class="field"><span class="field-label">Effort (RPE)</span><div class="seg-control" role="radiogroup" aria-label="Effort" data-rpe></div><span class="field-hint" data-rpe-help></span></div>
               <div class="card-actions">
                 <button type="button" class="btn btn-ghost" data-discard>Discard</button>
@@ -166,6 +176,11 @@
                   </div>
                 </div>
               </div>
+              <div class="set-detail" data-set-detail>
+                <button type="button" class="field-action" data-set-toggle>Reps differed between sets?</button>
+                <div class="set-reps" data-set-reps hidden></div>
+              </div>
+              <div class="plates-slot" id="manual-plates" aria-live="polite"></div>
               <div class="field"><span class="field-label">Effort (RPE)</span><div class="seg-control" role="radiogroup" aria-label="Effort" data-rpe></div><span class="field-hint" data-rpe-help></span></div>
               <button type="submit" class="btn btn-primary btn-block">Save set</button>
             </form>
@@ -186,7 +201,7 @@
 
           <div class="you-grid">
             <div>
-              <div class="section-head"><span class="eyebrow">Next session</span><span class="section-note">Rules pick the numbers. The model explains why.</span></div>
+              <div class="section-head"><span class="eyebrow">Next session</span><span class="section-note">Rules pick the numbers. The model explains why.</span><button type="button" class="link-inline" id="last-workout-btn" hidden>Next workout plan</button></div>
               <div class="rows" id="plans"></div>
 
               <div class="section-head"><span class="eyebrow">History</span></div>
@@ -209,6 +224,21 @@
         </section>
       </main>
 
+      <div class="rest-bar" id="rest-bar" role="timer" aria-live="off" hidden>
+        <span class="tile-mark rest-mark"><svg class="icon"><use href="#i-clock"/></svg></span>
+        <div class="row-text">
+          <span class="row-title"><span class="rest-left mono" id="rest-left">2:00</span> rest</span>
+          <span class="row-sub" id="rest-sub"></span>
+        </div>
+        <div class="rest-actions">
+          <button type="button" class="btn btn-secondary btn-sm mono" data-rest-add="-30" aria-label="30 seconds less">−30</button>
+          <button type="button" class="btn btn-secondary btn-sm mono" data-rest-add="30" aria-label="30 seconds more">+30</button>
+          <button type="button" class="btn btn-ghost btn-icon btn-sm" id="rest-speak" aria-pressed="false" aria-label="Speak rest cues"><svg class="icon"><use href="#i-mute"/></svg></button>
+          <button type="button" class="btn btn-ghost btn-sm" data-rest-skip>Skip</button>
+        </div>
+        <span class="rest-progress" id="rest-progress" aria-hidden="true"></span>
+      </div>
+
       <nav class="tabbar" aria-label="Modes">
         <a href="#voice" data-tab="voice"><svg class="icon"><use href="#i-mic"/></svg>Voice</a>
         <a href="#manual" data-tab="manual"><svg class="icon"><use href="#i-keys"/></svg>Manual</a>
@@ -224,9 +254,40 @@
         <button class="btn btn-ghost btn-icon btn-sm" value="close" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
       </div>
       <ol class="how" id="how-steps"></ol>
-      <p class="sheet-note">After you save a set, the next session for that lift appears with the reason. Rules pick the numbers; the model explains them.</p>
+      <p class="sheet-note">After you save a set, the next session for that lift appears with the reason. When you are done, tap Finish workout for the full plan for next time. Rules pick the numbers; the model explains them.</p>
       <button class="btn btn-primary" value="close">Got it</button>
     </form>
+  </dialog>
+
+  <dialog id="workout-sheet" class="sheet sheet-wide workout-sheet" aria-labelledby="workout-sheet-h">
+    <div class="sheet-body">
+      <div class="sheet-head">
+        <div class="workout-head">
+          <span class="eyebrow" id="workout-sheet-h">Workout review</span>
+          <span class="workout-when mono" id="workout-when"></span>
+        </div>
+        <button type="button" class="btn btn-ghost btn-icon btn-sm" data-workout-close aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
+      </div>
+      <div id="workout-body"></div>
+      <div class="card-actions" id="workout-actions">
+        <button type="button" class="btn btn-ghost" data-workout-close>Keep logging</button>
+        <button type="button" class="btn btn-primary" data-workout-done>End workout</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="next-sheet" class="sheet sheet-wide workout-sheet" aria-labelledby="next-sheet-h">
+    <div class="sheet-body">
+      <div class="sheet-head">
+        <div class="workout-head">
+          <span class="eyebrow" id="next-sheet-h">Your next session</span>
+          <span class="workout-when" id="next-when"></span>
+        </div>
+        <button type="button" class="btn btn-ghost btn-icon btn-sm" data-next-close aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
+      </div>
+      <div id="next-body"></div>
+      <button type="button" class="btn btn-primary btn-block" data-next-close>Done</button>
+    </div>
   </dialog>
 
   <dialog id="user-sheet" class="sheet" aria-labelledby="user-sheet-h">
@@ -237,14 +298,42 @@
       </div>
       <p class="sheet-note">Each person gets their own log and plan.</p>
       <div class="user-list" id="user-list"></div>
+      <div class="pin-login" id="pin-login" hidden>
+        <label class="field">
+          <span class="field-label" id="pin-login-label">PIN</span>
+          <input class="field-input mono" id="pin-login-input" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" placeholder="4-8 digits">
+        </label>
+        <button type="button" class="btn btn-ghost" id="pin-login-cancel">Back</button>
+        <button type="button" class="btn btn-primary" id="pin-login-go">Log in</button>
+      </div>
       <div class="new-user">
         <input class="field-input" name="name" placeholder="New name" aria-label="New lifter name" maxlength="40">
+        <input class="field-input mono new-pin" name="pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8" pattern="\d{4,8}" placeholder="PIN (optional)" aria-label="PIN for the new lifter, optional">
         <div class="seg-control" role="radiogroup" aria-label="Unit" id="unit-seg">
           <button type="button" class="seg-control-btn is-active" data-unit-opt="kg" role="radio" aria-checked="true">kg</button>
           <button type="button" class="seg-control-btn" data-unit-opt="lb" role="radio" aria-checked="false">lb</button>
         </div>
         <button class="btn btn-primary" value="add">Add</button>
       </div>
+    </form>
+  </dialog>
+
+  <dialog id="pin-sheet" class="sheet" aria-labelledby="pin-sheet-h">
+    <form class="sheet-body" id="pin-form" autocomplete="off">
+      <div class="sheet-head">
+        <span class="eyebrow" id="pin-sheet-h">PIN</span>
+        <button type="button" class="btn btn-ghost btn-icon btn-sm" data-close-pin aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
+      </div>
+      <p class="sheet-note">A PIN keeps your log and plan private when others use the same Spotter. Leave the new PIN empty to remove it.</p>
+      <label class="field" id="pin-current-field">
+        <span class="field-label">Current PIN</span>
+        <input class="field-input mono" name="current" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8">
+      </label>
+      <label class="field">
+        <span class="field-label">New PIN</span>
+        <input class="field-input mono" name="next" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8" pattern="\d{4,8}" placeholder="4-8 digits">
+      </label>
+      <button type="submit" class="btn btn-primary">Save PIN</button>
     </form>
   </dialog>
 

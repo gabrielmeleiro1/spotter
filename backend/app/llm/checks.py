@@ -18,6 +18,7 @@ def allowed_numbers(plan: PlanSuggestion) -> set[float]:
     nums = {
         plan.next_sets, plan.next_reps, plan.next_weight,
         last.get("sets"), last.get("reps"), last.get("weight"), last.get("rpe"),
+        *(last.get("set_reps") or []),
     }
     if plan.rule == "add_weight":
         nums.add(INCREMENT[plan.unit])
