@@ -128,3 +128,17 @@ def test_change_and_remove_pin(client):
     gone = client.put(f"/api/users/{uid}/pin", json={"current_pin": "5678", "new_pin": None}).json()
     assert gone["has_pin"] is False and gone["token"] is None
     assert client.get(f"/api/users/{uid}/sets").status_code == 200
+
+
+def test_workouts_need_the_token(client):
+    u = client.post("/api/users", json={"name": "Ana", "pin": "1234"}).json()
+    uid, h = u["id"], bearer(u["token"])
+    sid = client.post("/api/sessions", json={"user_id": uid, "mode": "manual"}, headers=h).json()["id"]
+    client.post("/api/sets", json={**a_set(uid), "session_id": sid}, headers=h)
+    body = {"user_id": uid, "session_ids": [sid]}
+    for path in ["/api/workouts/end", "/api/workouts"]:
+        assert client.post(path, json=body).status_code == 401, path
+        assert client.post(path, json=body, headers=h).status_code == 200, path
+    for path in [f"/api/users/{uid}/workouts", f"/api/users/{uid}/workouts/latest"]:
+        assert client.get(path).status_code == 401, path
+        assert client.get(path, headers=h).status_code == 200, path
