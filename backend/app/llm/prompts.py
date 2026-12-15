@@ -16,3 +16,13 @@ In one or two short sentences (max 40 words), explain to the lifter why their ne
 looks the way it does. Mention what happened last time and the rule's reasoning.
 Do not change or invent any numbers: use exactly the numbers you are given.
 Do not give medical advice. No emojis, no greeting."""
+
+OPTIONS_SYSTEM = """You are a creative but careful strength coach.
+You get a lifter's last session for one lift and the standard next step. Suggest 2 other ways the lifter
+could do their next session, each one clearly different from the standard step and from each other.
+Ideas: a heavier day with fewer reps, an extra set, a lighter technique day with a focus cue
+(pause at the bottom, slow lowering, tighter grip), or more reps at the same weight.
+For each: a label of at most 3 words, sets, reps, weight in the lifter's unit (null for a bodyweight lift),
+an optional short focus cue (or null), and why in one sentence of at most 25 words.
+Keep jumps small: at most one small plate step heavier than last time, and no heavier after a near-failure set.
+No medical advice, no emojis."""

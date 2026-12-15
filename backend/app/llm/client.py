@@ -25,15 +25,16 @@ def available(max_age: float = 30) -> bool:
     return ok
 
 
-def chat(system: str, user: str, json_schema: dict | None = None) -> str:
-    """One non-streaming chat turn at temperature 0. With json_schema, the reply is JSON that
-    matches it. Raises httpx.HTTPError if Ollama is down or times out."""
+def chat(system: str, user: str, json_schema: dict | None = None, temperature: float = 0) -> str:
+    """One non-streaming chat turn, at temperature 0 unless asked otherwise (plan options use a little
+    more, so the alternatives vary). With json_schema, the reply is JSON that matches it.
+    Raises httpx.HTTPError if Ollama is down or times out."""
     body = {
         "model": LLM_MODEL,
         "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
         "stream": False,
         "think": False,  # Qwen3.5 can "think" first; we want a fast, direct answer
-        "options": {"temperature": 0},
+        "options": {"temperature": temperature},
     }
     if json_schema:
         body["format"] = json_schema  # Ollama structured output

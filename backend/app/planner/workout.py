@@ -56,6 +56,7 @@ RULE_PHRASES = {
     "hold_after_grind": "hold the weight on",
     "deload": "go lighter on",
     "repeat_missed": "repeat the missed reps on",
+    "chosen_option": "your chosen plan on",
 }
 
 

@@ -14,14 +14,6 @@ class User(SQLModel, table=True):
     name: str = Field(index=True, unique=True)
     unit: str = "kg"
     created_at: datetime = Field(default_factory=_now)
-    pin_hash: str | None = None  # see auth.py; None means no PIN (the log is open, as before accounts)
-
-
-class AuthToken(SQLModel, table=True):
-    """A login: the phone sends this token with every request for a lifter who has a PIN."""
-    token: str = Field(primary_key=True)
-    user_id: int = Field(foreign_key="user.id", index=True)
-    created_at: datetime = Field(default_factory=_now)
 
 
 class Session(SQLModel, table=True):
@@ -73,6 +65,24 @@ class SetDetail(SQLModel, table=True):
     Kept in its own table so existing databases need no migration: init_db creates it if missing."""
     logged_set_id: int = Field(foreign_key="loggedset.id", primary_key=True)
     reps_json: str  # one number per set, in order
+
+
+class PlanOfferRow(SQLModel, table=True):
+    """Plan options shown to a lifter for one lift's next session, and their answer. This is the data for the
+    user evaluation: how often people pick the generated plan (and which kind) versus decline it.
+    A new table, so init_db's create_all adds it to older databases without a migration."""
+    __tablename__ = "planoffer"
+    id: int | None = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True)
+    exercise_id: str = Field(index=True)
+    based_on_set_id: int | None = Field(default=None, index=True)  # newest logged set of the lift; None once deleted
+    options_json: str  # list of PlanOption, exactly as shown
+    generated_by: str = "rules"  # qwen | rules
+    decision: str = "pending"  # pending | accepted | declined
+    chosen_key: str | None = None
+    chosen_source: str | None = None  # qwen | rules, copied from the chosen option for easy counting
+    created_at: datetime = Field(default_factory=_now)
+    decided_at: datetime | None = None
 
 
 class WorkoutPlan(SQLModel, table=True):

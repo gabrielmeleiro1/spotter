@@ -34,33 +34,9 @@ class LogResult(BaseModel):
     timings: dict[str, float] = {}  # seconds per step: "stt" (Whisper), "extract" (parse + matching)
 
 
-PIN = Field(default=None, pattern=r"^\d{4,8}$", description="4-8 digits")
-
-
 class UserIn(BaseModel):
     name: str
     unit: str = "kg"
-    pin: str | None = PIN
-
-
-class UserOut(BaseModel):
-    """A lifter as the API shows it: never the PIN hash."""
-    id: int
-    name: str
-    unit: str
-    created_at: str
-    has_pin: bool
-    token: str | None = None  # only right after creating the lifter or logging in
-
-
-class LoginIn(BaseModel):
-    pin: str
-
-
-class PinChangeIn(BaseModel):
-    """Set, change or (with new_pin None) remove a PIN. current_pin is needed when one is set."""
-    current_pin: str | None = None
-    new_pin: str | None = PIN
 
 
 class ExerciseIn(BaseModel):
@@ -78,7 +54,7 @@ class SessionIn(BaseModel):
 
 
 class SetIn(BaseModel):
-    """What the phone sends after the user confirms (or edits) the card. Mirrors db.models.LoggedSet."""
+    """What the app sends after the user confirms (or edits) the card. Mirrors db.models.LoggedSet."""
     user_id: int
     session_id: int | None = None
     mode: str = "voice"
@@ -122,10 +98,45 @@ class PlanSuggestion(BaseModel):
     explanation: str = ""  # filled by the LLM explainer (or a template if the LLM is off)
     explained_by: str = "template"  # llm | template
     last: dict | None = None  # the session the plan is based on
+    # The lifter's answer to the plan options for this session (see planner.options), if any:
+    # {"offer_id", "decision": accepted | declined, "label", "source": qwen | rules, "focus"}.
+    # When accepted, next_sets/next_reps/next_weight and explanation are the chosen option's.
+    choice: dict | None = None
+
+
+class PlanOption(BaseModel):
+    """One way to do the next session of a lift, offered for the lifter to pick (planner.options)."""
+    key: str  # "a", "b", "c" in the order shown
+    label: str  # e.g. "Standard step", "Heavy triple"
+    sets: int
+    reps: int
+    weight: float | None
+    unit: str = "kg"
+    focus: str | None = None  # optional technique cue, e.g. "pause at the bottom"
+    why: str = ""
+    source: Literal["rules", "qwen"] = "rules"  # who proposed it; the rules always check the numbers
+    adjusted: bool = False  # the rules changed a number Qwen proposed (e.g. a jump that was too big)
+
+
+class PlanOffer(BaseModel):
+    """The options shown for one lift's next session, and what the lifter did with them."""
+    id: int
+    exercise_id: str
+    exercise_name: str | None = None
+    based_on_set_id: int | None
+    generated_by: Literal["rules", "qwen"]  # qwen when at least one option came from the model
+    options: list[PlanOption]
+    decision: Literal["pending", "accepted", "declined"] = "pending"
+    chosen_key: str | None = None
+
+
+class PlanChoiceIn(BaseModel):
+    """The lifter picks an option (chosen_key) or declines all of them (chosen_key None)."""
+    chosen_key: str | None = None
 
 
 class WorkoutEndIn(BaseModel):
-    """The phone ends a workout: the sessions it logged into (voice and/or manual)."""
+    """The app ends a workout: the sessions it logged into (voice and/or manual)."""
     user_id: int
     session_ids: list[int]
 

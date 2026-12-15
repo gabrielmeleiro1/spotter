@@ -1,29 +1,30 @@
-"""FastAPI app: JSON API under /api plus the static phone UI from frontend/."""
+"""FastAPI app: JSON API under /api plus the static web UI from frontend/."""
 import json
+from datetime import datetime, timezone
 import logging
 import os
 import tempfile
 import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Annotated
 
-from fastapi import Depends, FastAPI, Header, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, HTTPException, UploadFile
 from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session, func, select
 
-from . import auth, pipeline, stt
+from . import pipeline, stt
 from .config import FRONTEND_DIR, LLM_MODEL, WHISPER_MODEL
 from .db.database import get_session, init_db
-from .db.models import AuthToken, CustomExercise, LoggedSet, SetDetail, User, WorkoutPlan
+from .db.models import CustomExercise, LoggedSet, PlanOfferRow, SetDetail, User, WorkoutPlan
 from .db.models import Session as WorkoutSession
 from .exercises.matcher import by_id, exercises, invalidate_cache, name_of, slug_id
 from .llm import client as llm
 from .llm.explainer import explain
-from .planner import records, workout
+from .planner import acceptance, records, workout
+from .planner import options as plan_options
 from .planner.rules import next_session
-from .schemas import (ExerciseIn, LoginIn, LogResult, PinChangeIn, PlanSuggestion, SessionIn, SetEntry, SetIn, UserIn,
-                      UserOut, WorkoutEndIn, WorkoutSummary)
+from .schemas import (ExerciseIn, LogResult, PlanChoiceIn, PlanOffer, PlanOption, PlanSuggestion, SessionIn,
+                      SetEntry, SetIn, UserIn, WorkoutEndIn, WorkoutSummary)
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("spotter")
@@ -83,6 +84,17 @@ def list_exercises():
     return exercises()
 
 
+def _own_custom(db: Session, exercise_id: str) -> CustomExercise:
+    """A custom lift that may be changed; built-in lifts are refused."""
+    existing = by_id().get(exercise_id)
+    if existing and not existing.get("custom"):
+        raise HTTPException(400, "Built-in lifts cannot be changed.")
+    row = db.get(CustomExercise, exercise_id)
+    if not existing or not row:
+        raise HTTPException(404, "Lift not found.")
+    return row
+
+
 @app.post("/api/exercises")
 def create_exercise(body: ExerciseIn, db: Session = Depends(get_session)):
     """Add a custom lift so it works in Voice, Manual, matching, and next-session planning."""
@@ -124,12 +136,7 @@ def create_exercise(body: ExerciseIn, db: Session = Depends(get_session)):
 @app.patch("/api/exercises/{exercise_id}")
 def update_exercise(exercise_id: str, body: ExerciseIn, db: Session = Depends(get_session)):
     """Edit a custom lift's name, spoken aliases, equipment, muscles, or bodyweight flag."""
-    existing = by_id().get(exercise_id)
-    if existing and not existing.get("custom"):
-        raise HTTPException(400, "Built-in lifts cannot be edited.")
-    row = db.get(CustomExercise, exercise_id)
-    if not row:
-        raise HTTPException(404, "Lift not found.")
+    row = _own_custom(db, exercise_id)
 
     name = body.name.strip()
     if not name:
@@ -159,12 +166,7 @@ def update_exercise(exercise_id: str, body: ExerciseIn, db: Session = Depends(ge
 def delete_exercise(exercise_id: str, db: Session = Depends(get_session)):
     """Delete a custom lift. Logged sets stay in history under their spoken name, but lose their exercise id,
     so they no longer get a next-session plan."""
-    existing = by_id().get(exercise_id)
-    if existing and not existing.get("custom"):
-        raise HTTPException(400, "Built-in lifts cannot be deleted.")
-    row = db.get(CustomExercise, exercise_id)
-    if not row:
-        raise HTTPException(404, "Lift not found.")
+    row = _own_custom(db, exercise_id)
 
     orphans = db.exec(select(LoggedSet).where(LoggedSet.exercise_id == exercise_id)).all()
     for s in orphans:
@@ -178,75 +180,26 @@ def delete_exercise(exercise_id: str, db: Session = Depends(get_session)):
 
 # ---------- users & sessions (one user per lifter) ----------
 
-def _out(user: User, token: str | None = None) -> UserOut:
-    return UserOut(id=user.id, name=user.name, unit=user.unit, created_at=user.created_at.isoformat(),
-                   has_pin=user.pin_hash is not None, token=token)
-
-
-def _issue_token(db: Session, user: User) -> str:
-    t = AuthToken(token=auth.new_token(), user_id=user.id)
-    db.add(t)
-    db.commit()
-    return t.token
-
-
-@app.get("/api/users", response_model=list[UserOut])
+@app.get("/api/users")
 def list_users(db: Session = Depends(get_session)):
-    return [_out(u) for u in db.exec(select(User).order_by(User.name)).all()]
+    return db.exec(select(User).order_by(User.name)).all()
 
 
-@app.post("/api/users", response_model=UserOut)
+@app.post("/api/users")
 def create_user(body: UserIn, db: Session = Depends(get_session)):
-    """Add a lifter, with an optional PIN. Adding a name that exists returns that lifter only if it has no PIN."""
-    name = body.name.strip()
+    """Add a lifter. A name that already exists (ignoring case and extra spaces) returns that lifter, so the
+    list never shows the same person twice."""
+    name = " ".join(body.name.split())
     if not name:
         raise HTTPException(400, "name required")
-    existing = db.exec(select(User).where(User.name == name)).first()
+    existing = db.exec(select(User).where(func.lower(User.name) == name.lower())).first()
     if existing:
-        if existing.pin_hash:
-            raise HTTPException(409, f"'{name}' already exists and has a PIN. Pick it from the list to log in.")
-        return _out(existing)
-    user = User(name=name, unit=body.unit if body.unit in ("kg", "lb") else "kg",
-                pin_hash=auth.hash_pin(body.pin) if body.pin else None)
+        return existing
+    user = User(name=name, unit=body.unit if body.unit in ("kg", "lb") else "kg")
     db.add(user)
     db.commit()
     db.refresh(user)
-    return _out(user, _issue_token(db, user) if user.pin_hash else None)
-
-
-def _check_pin(user: User, pin: str | None) -> None:
-    """401 on a wrong PIN, 429 while locked out after too many wrong tries."""
-    if wait := auth.locked_for(user.id):
-        raise HTTPException(429, f"Too many wrong PINs. Try again in {wait} s.")
-    ok = bool(pin) and auth.verify_pin(pin, user.pin_hash)
-    auth.record_attempt(user.id, ok)
-    if not ok:
-        raise HTTPException(401, "Wrong PIN.")
-
-
-@app.post("/api/users/{user_id}/login", response_model=UserOut)
-def login(user_id: int, body: LoginIn, db: Session = Depends(get_session)):
-    """Check a lifter's PIN and hand out a token for the phone to keep."""
-    user = _user(db, user_id)
-    if not user.pin_hash:
-        return _out(user)
-    _check_pin(user, body.pin)
-    return _out(user, _issue_token(db, user))
-
-
-@app.put("/api/users/{user_id}/pin", response_model=UserOut)
-def change_pin(user_id: int, body: PinChangeIn, db: Session = Depends(get_session)):
-    """Set, change or remove a PIN. Changing or removing one needs the current PIN and logs out other devices."""
-    user = _user(db, user_id)
-    if user.pin_hash:
-        _check_pin(user, body.current_pin)
-        for t in db.exec(select(AuthToken).where(AuthToken.user_id == user.id)).all():
-            db.delete(t)
-    user.pin_hash = auth.hash_pin(body.new_pin) if body.new_pin else None
-    db.add(user)
-    db.commit()
-    db.refresh(user)
-    return _out(user, _issue_token(db, user) if user.pin_hash else None)
+    return user
 
 
 def _user(db: Session, user_id: int) -> User:
@@ -256,25 +209,9 @@ def _user(db: Session, user_id: int) -> User:
     return user
 
 
-# The Authorization header ("Bearer <token>") that endpoints for one lifter's log read.
-AuthHeader = Annotated[str | None, Header()]
-
-
-def _authorized(db: Session, user_id: int, authorization: str | None) -> User:
-    """The lifter, if this request may see their log: always for a lifter without a PIN, otherwise only with
-    a valid token from logging in ('Authorization: Bearer <token>')."""
-    user = _user(db, user_id)
-    if user.pin_hash:
-        token = (authorization or "").removeprefix("Bearer ").strip()
-        t = db.get(AuthToken, token) if token else None
-        if not t or t.user_id != user.id or auth.token_expired(t.created_at):
-            raise HTTPException(401, f"Log in as {user.name} with your PIN.")
-    return user
-
-
 @app.post("/api/sessions")
-def start_session(body: SessionIn, db: Session = Depends(get_session), authorization: AuthHeader = None):
-    _authorized(db, body.user_id, authorization)
+def start_session(body: SessionIn, db: Session = Depends(get_session)):
+    _user(db, body.user_id)
     s = WorkoutSession(user_id=body.user_id, mode=body.mode if body.mode in ("voice", "manual") else "voice")
     db.add(s)
     db.commit()
@@ -286,7 +223,7 @@ def start_session(body: SessionIn, db: Session = Depends(get_session), authoriza
 
 @app.post("/api/log/audio", response_model=LogResult)
 def log_audio(file: UploadFile):
-    """Phone uploads a recorded clip; returns the parsed set for the confirm card."""
+    """The browser uploads a recorded clip; returns the parsed set for the confirm card."""
     if not stt.available():
         raise HTTPException(503, "Speech-to-text (faster-whisper) is not installed on this server.")
     # Save the upload to a temp file Whisper can open by name, keeping its extension (Safari sends .m4a,
@@ -305,7 +242,7 @@ def log_audio(file: UploadFile):
     finally:
         os.unlink(f.name)
     if not result.transcript:
-        raise HTTPException(422, "No speech heard. Hold the button while you talk.")
+        raise HTTPException(422, "No speech heard. Tap the button, say the set, then tap again to stop.")
     return result
 
 
@@ -335,8 +272,9 @@ def _history(db: Session, user_id: int, exercise_id: str, limit: int = 5) -> tup
                      rpe=r.rpe, notes=r.notes) for r in rows], rows
 
 
-def _plan(db: Session, user_id: int, exercise_id: str) -> PlanSuggestion | None:
-    """Rules pick the numbers, then the explainer adds the reason. None if the lift has no history."""
+def _plan(db: Session, user_id: int, exercise_id: str, apply_choice: bool = True) -> PlanSuggestion | None:
+    """Rules compute the standard step, then the explainer adds the reason. None if the lift has no history.
+    With apply_choice, a plan option the lifter picked for this session replaces the rules' numbers."""
     history, rows = _history(db, user_id, exercise_id)
     if not history:
         return None
@@ -346,16 +284,56 @@ def _plan(db: Session, user_id: int, exercise_id: str) -> PlanSuggestion | None:
     # deleted newest row, so an id key could return the old row's explanation for a different set.
     key = suggestion.model_dump_json(exclude={"explanation", "explained_by"})
     suggestion.explanation, suggestion.explained_by = explain(suggestion, cache_key=key)
+    if apply_choice:
+        _apply_choice(db, suggestion, user_id, rows[0].id)
     return suggestion
 
 
+# ---------- plan options: the model proposes, the rules check, the lifter picks or declines ----------
+
+def _offer_row(db: Session, user_id: int, exercise_id: str, set_id: int) -> PlanOfferRow | None:
+    return db.exec(select(PlanOfferRow).where(PlanOfferRow.user_id == user_id, PlanOfferRow.exercise_id == exercise_id,
+                                              PlanOfferRow.based_on_set_id == set_id)
+                   .order_by(PlanOfferRow.id.desc())).first()
+
+
+def _apply_choice(db: Session, plan: PlanSuggestion, user_id: int, set_id: int) -> None:
+    """Put the lifter's answer to this session's options on the plan; an accepted option sets the numbers."""
+    row = _offer_row(db, user_id, plan.exercise_id, set_id)
+    if not row or row.decision == "pending":
+        return
+    plan.choice = {"offer_id": row.id, "decision": row.decision}
+    if row.decision != "accepted":
+        return
+    opt = next((PlanOption(**o) for o in json.loads(row.options_json) if o["key"] == row.chosen_key), None)
+    if not opt:
+        return
+    plan.choice.update(label=opt.label, source=opt.source, focus=opt.focus, key=opt.key)
+    if opt.key != "a":  # option a is the rules' own plan: nothing to replace
+        plan.next_sets, plan.next_reps, plan.next_weight = opt.sets, opt.reps, opt.weight
+        plan.explanation = opt.why
+        plan.explained_by = "llm" if opt.source == "qwen" and not opt.adjusted else "template"
+        plan.rule = "chosen_option"
+
+
+def _offer_out(row: PlanOfferRow) -> PlanOffer:
+    return PlanOffer(id=row.id, exercise_id=row.exercise_id, exercise_name=name_of(row.exercise_id),
+                     based_on_set_id=row.based_on_set_id, generated_by=row.generated_by,
+                     options=[PlanOption(**o) for o in json.loads(row.options_json)],
+                     decision=row.decision, chosen_key=row.chosen_key)
+
+
 @app.post("/api/sets")
-def save_set(body: SetIn, db: Session = Depends(get_session), authorization: AuthHeader = None):
+def save_set(body: SetIn, db: Session = Depends(get_session)):
     """Called after the user confirms (or edits) the card. Returns the saved set, the next-session plan, and any
     personal records it set."""
-    _authorized(db, body.user_id, authorization)
+    _user(db, body.user_id)
     if body.exercise_id and body.exercise_id not in by_id():
         raise HTTPException(400, "unknown exercise_id")
+    if body.session_id is not None:
+        workout_row = db.get(WorkoutSession, body.session_id)
+        if not workout_row or workout_row.user_id != body.user_id:
+            body.session_id = None  # stale id kept by the browser, or someone else's workout
     item = LoggedSet(**body.model_dump(exclude={"set_reps"}))
     earlier = db.exec(select(LoggedSet).where(LoggedSet.user_id == body.user_id, LoggedSet.exercise_id == item.exercise_id)
                       .order_by(LoggedSet.created_at)).all() if item.exercise_id else []
@@ -370,21 +348,29 @@ def save_set(body: SetIn, db: Session = Depends(get_session), authorization: Aut
 
 
 @app.delete("/api/sets/{set_id}")
-def delete_set(set_id: int, db: Session = Depends(get_session), authorization: AuthHeader = None):
+def delete_set(set_id: int, db: Session = Depends(get_session)):
     item = db.get(LoggedSet, set_id)
     if not item:
         raise HTTPException(404, "set not found")
-    _authorized(db, item.user_id, authorization)
     if detail := db.get(SetDetail, set_id):
         db.delete(detail)
+    # SQLite may give a new set this id again, so unlink the offers made for it. Answered ones stay as
+    # evaluation data; unanswered ones are dropped.
+    for o in db.exec(select(PlanOfferRow).where(PlanOfferRow.based_on_set_id == set_id)).all():
+        if o.decision == "pending":
+            db.delete(o)
+        else:
+            o.based_on_set_id = None
+            db.add(o)
     db.delete(item)
     db.commit()
     return {"ok": True}
 
 
 @app.get("/api/users/{user_id}/sets")
-def list_sets(user_id: int, limit: int = 100, db: Session = Depends(get_session), authorization: AuthHeader = None):
-    _authorized(db, user_id, authorization)
+def list_sets(user_id: int, limit: int = 100, db: Session = Depends(get_session)):
+    _user(db, user_id)
+    limit = max(1, min(limit, 500))  # SQLite treats a negative limit as "everything"
     rows = db.exec(
         select(LoggedSet).where(LoggedSet.user_id == user_id)
         .order_by(LoggedSet.created_at.desc(), LoggedSet.id.desc()).limit(limit)
@@ -393,9 +379,9 @@ def list_sets(user_id: int, limit: int = 100, db: Session = Depends(get_session)
 
 
 @app.get("/api/users/{user_id}/plan")
-def user_plan(user_id: int, db: Session = Depends(get_session), authorization: AuthHeader = None):
+def user_plan(user_id: int, db: Session = Depends(get_session)):
     """The individual plan: next session for every lift this user has logged, most recent first."""
-    _authorized(db, user_id, authorization)
+    _user(db, user_id)
     ids = db.exec(
         select(LoggedSet.exercise_id, func.max(LoggedSet.created_at).label("last"))
         .where(LoggedSet.user_id == user_id, LoggedSet.exercise_id.is_not(None))
@@ -405,19 +391,79 @@ def user_plan(user_id: int, db: Session = Depends(get_session), authorization: A
 
 
 @app.get("/api/users/{user_id}/plan/{exercise_id}", response_model=PlanSuggestion)
-def plan_one(user_id: int, exercise_id: str, db: Session = Depends(get_session), authorization: AuthHeader = None):
-    _authorized(db, user_id, authorization)
+def plan_one(user_id: int, exercise_id: str, db: Session = Depends(get_session)):
+    _user(db, user_id)
     plan = _plan(db, user_id, exercise_id)
     if not plan:
         raise HTTPException(404, "no sets logged for this exercise yet")
     return plan
 
 
-def _summarise(db: Session, body: WorkoutEndIn, authorization: str | None) -> tuple[WorkoutSummary, list[int]]:
+# Per-(user, exercise, set) locks so two simultaneous GET /options calls cannot create duplicate offers.
+_offer_locks_guard = threading.Lock()
+_offer_locks: dict[tuple[int, str, int], threading.Lock] = {}
+
+
+def _offer_lock(user_id: int, exercise_id: str, set_id: int) -> threading.Lock:
+    with _offer_locks_guard:
+        return _offer_locks.setdefault((user_id, exercise_id, set_id), threading.Lock())
+
+
+@app.get("/api/users/{user_id}/plan/{exercise_id}/options", response_model=PlanOffer)
+def plan_options_for(user_id: int, exercise_id: str, db: Session = Depends(get_session)):
+    """Up to three ways to do this lift's next session: the rules' step and two alternatives from Qwen (checked
+    by the rules). Made once per logged session and stored, so a reload shows the same options and the
+    evaluation counts each offer once."""
+    _user(db, user_id)
+    _, rows = _history(db, user_id, exercise_id, limit=1)
+    if not rows:
+        raise HTTPException(404, "no sets logged for this exercise yet")
+    set_id = rows[0].id
+    if row := _offer_row(db, user_id, exercise_id, set_id):
+        return _offer_out(row)
+    with _offer_lock(user_id, exercise_id, set_id):
+        if row := _offer_row(db, user_id, exercise_id, set_id):
+            return _offer_out(row)
+        plan = _plan(db, user_id, exercise_id, apply_choice=False)
+        options, generated_by = plan_options.build_options(plan)
+        row = PlanOfferRow(user_id=user_id, exercise_id=exercise_id, based_on_set_id=set_id, generated_by=generated_by,
+                           options_json=json.dumps([o.model_dump() for o in options]))
+        db.add(row)
+        db.commit()
+        db.refresh(row)
+        return _offer_out(row)
+
+
+@app.post("/api/plan-offers/{offer_id}/choice", response_model=PlanSuggestion)
+def choose_plan(offer_id: int, body: PlanChoiceIn, db: Session = Depends(get_session)):
+    """The lifter picks one option (chosen_key) or declines them all (chosen_key null). They may change their
+    mind until they log the lift again. Returns the next-session plan with the choice applied."""
+    row = db.get(PlanOfferRow, offer_id)
+    if not row:
+        raise HTTPException(404, "offer not found")
+    _user(db, row.user_id)
+    if row.based_on_set_id is None:
+        raise HTTPException(409, "That set was deleted, so these options no longer apply.")
+    opts = {o["key"]: o for o in json.loads(row.options_json)}
+    if body.chosen_key is not None and body.chosen_key not in opts:
+        raise HTTPException(400, "unknown option")
+    row.decision = "accepted" if body.chosen_key else "declined"
+    row.chosen_key = body.chosen_key
+    row.chosen_source = opts[body.chosen_key]["source"] if body.chosen_key else None
+    row.decided_at = datetime.now(timezone.utc)
+    db.add(row)
+    db.commit()
+    plan = _plan(db, row.user_id, row.exercise_id)
+    if not plan:
+        raise HTTPException(404, "no sets logged for this exercise yet")
+    return plan
+
+
+def _summarise(db: Session, body: WorkoutEndIn) -> tuple[WorkoutSummary, list[int]]:
     """Summarise every set logged in these sessions and plan the whole next workout.
     Each lift gets the same rules and LLM explanation as the per-set plan. The overview line is built from
     the rules only: in testing, the 2B model's whole-workout summaries got lifts and directions wrong."""
-    user = _authorized(db, body.user_id, authorization)
+    user = _user(db, body.user_id)
     sessions = [s for sid in set(body.session_ids) if (s := db.get(WorkoutSession, sid)) and s.user_id == user.id]
     rows = db.exec(
         select(LoggedSet).where(LoggedSet.user_id == user.id, LoggedSet.session_id.in_([s.id for s in sessions]))
@@ -446,16 +492,16 @@ def _saved(row: WorkoutPlan) -> WorkoutSummary:
 
 
 @app.post("/api/workouts/end", response_model=WorkoutSummary)
-def review_workout(body: WorkoutEndIn, db: Session = Depends(get_session), authorization: AuthHeader = None):
+def review_workout(body: WorkoutEndIn, db: Session = Depends(get_session)):
     """Finish workout: a review of the workout and its plan. Nothing is saved until the lifter ends it."""
-    return _summarise(db, body, authorization)[0]
+    return _summarise(db, body)[0]
 
 
 @app.post("/api/workouts", response_model=WorkoutSummary)
-def save_workout(body: WorkoutEndIn, db: Session = Depends(get_session), authorization: AuthHeader = None):
+def save_workout(body: WorkoutEndIn, db: Session = Depends(get_session)):
     """End workout: save the workout and the next-session plan to the lifter's account.
     Ending the same sessions again (e.g. after logging one more set) replaces the saved plan."""
-    summary, session_ids = _summarise(db, body, authorization)
+    summary, session_ids = _summarise(db, body)
     key = json.dumps(session_ids)
     row = db.exec(select(WorkoutPlan).where(WorkoutPlan.user_id == body.user_id,
                                             WorkoutPlan.session_ids_json == key)).first()
@@ -470,28 +516,28 @@ def save_workout(body: WorkoutEndIn, db: Session = Depends(get_session), authori
 
 
 @app.get("/api/users/{user_id}/workouts", response_model=list[WorkoutSummary])
-def list_workouts(user_id: int, limit: int = 20, db: Session = Depends(get_session),
-                  authorization: AuthHeader = None):
+def list_workouts(user_id: int, limit: int = 20, db: Session = Depends(get_session)):
     """Saved workouts and their next-session plans, newest first."""
-    _authorized(db, user_id, authorization)
+    _user(db, user_id)
+    limit = max(1, min(limit, 100))
     rows = db.exec(select(WorkoutPlan).where(WorkoutPlan.user_id == user_id)
                    .order_by(WorkoutPlan.created_at.desc(), WorkoutPlan.id.desc()).limit(limit)).all()
     return [_saved(r) for r in rows]
 
 
 @app.get("/api/users/{user_id}/workouts/latest", response_model=WorkoutSummary)
-def latest_workout(user_id: int, db: Session = Depends(get_session), authorization: AuthHeader = None):
+def latest_workout(user_id: int, db: Session = Depends(get_session)):
     """The plan to follow next time: the most recently saved workout."""
-    saved = list_workouts(user_id, limit=1, db=db, authorization=authorization)
+    saved = list_workouts(user_id, limit=1, db=db)
     if not saved:
         raise HTTPException(404, "No saved workout yet.")
     return saved[0]
 
 
 @app.get("/api/users/{user_id}/stats")
-def user_stats(user_id: int, db: Session = Depends(get_session), authorization: AuthHeader = None):
+def user_stats(user_id: int, db: Session = Depends(get_session)):
     """Numbers for the 'You' page."""
-    user = _authorized(db, user_id, authorization)
+    user = _user(db, user_id)
     rows = db.exec(select(LoggedSet).where(LoggedSet.user_id == user_id).order_by(LoggedSet.created_at)).all()
 
     by_mode: dict[str, dict] = {}
@@ -526,8 +572,10 @@ def user_stats(user_id: int, db: Session = Depends(get_session), authorization: 
         "by_mode": by_mode,
         "progress": progress,
         "records": bests,
+        "plan_choices": acceptance.summarise(
+            db.exec(select(PlanOfferRow).where(PlanOfferRow.user_id == user_id)).all(), rows),
     }
 
 
-# Serve the phone UI last so /api routes win.
+# Serve the web UI last so /api routes win.
 app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
