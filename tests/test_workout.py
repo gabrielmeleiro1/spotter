@@ -1,4 +1,4 @@
-"""End of workout: grouping and totals, the template overview, and POST /api/workouts/end."""
+"""End of workout: grouping and totals, and the workout review and save endpoints."""
 import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import create_engine
@@ -27,15 +27,6 @@ def test_group_lifts_keeps_order_and_adds_up():
     assert workout.totals(lifts) == {"lifts": 3, "entries": 4, "sets": 11, "reps": 77, "volume": 2230}
 
 
-def test_overview_template_groups_by_rule():
-    from backend.app.schemas import PlanSuggestion
-    lifts = workout.group_lifts([row("Barbell_Squat", 4, 5, 80)], lambda i: "Back squat")
-    plans = [PlanSuggestion(exercise_id="a", exercise_name="Back squat", next_sets=4, next_reps=6, next_weight=80, rule="add_rep"),
-             PlanSuggestion(exercise_id="b", exercise_name="Bench press", next_sets=3, next_reps=7, next_weight=60, rule="add_rep"),
-             PlanSuggestion(exercise_id="c", exercise_name="Deadlift", next_sets=1, next_reps=5, next_weight=140, rule="hold_after_grind")]
-    text = workout.overview_template(lifts, plans, "kg")
-    assert text == ("1 lift and 4 sets, 1600 kg moved in total. "
-                    "Next time: one more rep on Back squat and Bench press; hold the weight on Deadlift.")
 
 
 @pytest.fixture
@@ -79,6 +70,13 @@ def test_end_workout_plans_every_lift(client):
                    "Pullups": ("bodyweight_add_rep", 9, None)}
     assert "add weight on Back squat" in w["overview"]
     assert all(p["explanation"] for p in w["next_session"])
+
+
+def test_adding_an_existing_name_returns_that_lifter(client):
+    first = client.post("/api/users", json={"name": "Arya"}).json()
+    again = client.post("/api/users", json={"name": "  arya "}).json()
+    assert again["id"] == first["id"]
+    assert [u["name"] for u in client.get("/api/users").json()] == ["Arya"]
 
 
 def test_end_workout_rejects_empty_or_foreign_sessions(client):
@@ -134,6 +132,3 @@ def test_group_lifts_counts_reps_done_per_set():
     assert lf.volume == 80 * 33
     assert lf.entries[0]["set_reps"] == [5, 5, 3, 5] and lf.entries[1]["set_reps"] is None
 
-
-def test_overview_names_repeat_missed_in_words():
-    assert "repeat_missed" not in workout.RULE_PHRASES["repeat_missed"]

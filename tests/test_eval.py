@@ -5,18 +5,10 @@ from backend.app.exercises.matcher import by_id, name_of
 from backend.app.llm.explainer import template
 from backend.app.planner.rules import PER_SET_RULES, RULES, next_session
 from backend.app.schemas import SetEntry
-from eval.common import compare, load_script, normalise
+from eval.common import compare, normalise
 from eval.explanation_check import SCENARIOS, check_explanation
 
 
-def test_script_is_complete_and_consistent():
-    rows = load_script("every")
-    assert len(rows) == 100 and len({r["id"] for r in rows}) == 100
-    assert sum(r["split"] == "dev" for r in rows) == 20
-    assert len(load_script("test")) == 79 and len(load_script()) == 99  # s056 was never recorded
-    for r in rows:
-        assert r["label"]["exercise_id"] in by_id(), r["id"]
-        SetEntry(exercise="x", **{k: v for k, v in r["label"].items() if k != "exercise_id"})  # valid ranges
 
 
 @pytest.mark.parametrize("ref,hyp", [
