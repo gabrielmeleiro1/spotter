@@ -1,5 +1,5 @@
-// Spotter phone/desktop client: Voice, Manual and You (individual plan).
-// Microphone needs HTTPS on a phone: use the Tailscale https://<pc>.ts.net address.
+// Spotter web client: Voice, Manual and You (individual plan).
+// Runs on this computer at http://localhost:8000 (browsers allow the microphone on localhost).
 "use strict";
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -15,7 +15,6 @@ const state = {
   plans: {},      // exercise_id -> latest PlanSuggestion for current user
   lastPlan: {},   // view -> plan shown in the side panel
   newUnit: "kg",
-  tokens: {},     // user id -> login token, for lifters with a PIN
 };
 
 // The full 1-10 effort scale. Halves from 6 up, because that is where lifters (and the voice parser:
@@ -39,14 +38,7 @@ async function api(path, opts = {}) {
     init.headers["Content-Type"] = "application/json";
     init.body = JSON.stringify(opts.json);
   }
-  const token = state.user && state.tokens[state.user.id];
-  if (token) init.headers.Authorization = `Bearer ${token}`;
   const res = await fetch(path, init);
-  // The current lifter's login ran out or was revoked (their PIN changed): ask for the PIN again.
-  if (res.status === 401 && state.user?.has_pin && !path.includes("/login") && !path.endsWith("/pin")) {
-    forgetToken(state.user.id);
-    openUserSheet(state.user);
-  }
   if (!res.ok) {
     let msg = `${res.status}`;
     try { msg = (await res.json()).detail || msg; } catch { /* not json */ }
@@ -100,19 +92,8 @@ function renderUser() {
   $$("[data-weight]").forEach((el) => (el.dataset.step = unit() === "lb" ? "5" : "2.5"));
 }
 
-function saveToken(userId, token) {
-  if (!token) return;
-  state.tokens[userId] = token;
-  store.set("spotter.tokens", state.tokens);
-}
-
-function forgetToken(userId) {
-  delete state.tokens[userId];
-  store.set("spotter.tokens", state.tokens);
-}
-
-// Opens the lifter list. With `needPin`, goes straight to that lifter's PIN prompt.
-async function openUserSheet(needPin = null) {
+// Opens the lifter list.
+async function openUserSheet() {
   state.users = await api("/api/users");
   const list = $("#user-list");
   list.innerHTML = state.users.length ? "" : '<p class="side-empty">No lifters yet. Add yourself below.</p>';
@@ -120,58 +101,20 @@ async function openUserSheet(needPin = null) {
     const b = document.createElement("button");
     b.type = "button";
     b.setAttribute("aria-current", String(u.id === state.user?.id));
-    const lock = u.has_pin ? `<span class="lock" title="Has a PIN">${icon("lock")}</span>` : "";
-    b.innerHTML = `<span class="lifter-mark">${esc(u.name.slice(0, 1).toUpperCase())}</span><span>${esc(u.name)}</span>${lock}<span class="unit">${esc(u.unit)}</span>`;
+    b.innerHTML = `<span class="lifter-mark">${esc(u.name.slice(0, 1).toUpperCase())}</span><span>${esc(u.name)}</span><span class="unit">${esc(u.unit)}</span>`;
     b.onclick = () => pickUser(u);
     list.append(b);
   }
   if (!$("#user-sheet").open) $("#user-sheet").showModal();
-  showPinLogin(needPin && state.users.find((u) => u.id === needPin.id)); // after showModal, so the PIN box gets focus
   if (!state.users.length) $("#user-form").elements.name.focus();
 }
 
 function pickUser(u) {
-  if (u.has_pin && !state.tokens[u.id]) return showPinLogin(u);
   selectUser(u);
   $("#user-sheet").close();
 }
 
-function showPinLogin(u) {
-  const box = $("#pin-login");
-  box.hidden = !u;
-  $("#user-list").hidden = Boolean(u);
-  $(".new-user").hidden = Boolean(u);
-  if (!u) return;
-  box.dataset.user = u.id;
-  $("#pin-login-label").textContent = `${u.name}'s PIN`;
-  const input = $("#pin-login-input");
-  input.value = "";
-  input.focus();
-}
-
-async function logIn() {
-  const u = state.users.find((x) => String(x.id) === $("#pin-login").dataset.user);
-  const pin = $("#pin-login-input").value.trim();
-  if (!u || !pin) return $("#pin-login-input").focus();
-  try {
-    const res = await api(`/api/users/${u.id}/login`, { json: { pin } });
-    saveToken(u.id, res.token);
-    showPinLogin(null);
-    selectUser(res);
-    $("#user-sheet").close();
-  } catch (err) {
-    notice(err.message);
-    $("#pin-login-input").select();
-  }
-}
-
-$("#pin-login-go").addEventListener("click", logIn);
-$("#pin-login-cancel").addEventListener("click", () => showPinLogin(null));
-$("#pin-login-input").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); logIn(); } });
-
 function selectUser(u) {
-  const { token: _token, ...user } = u;
-  u = user;
   state.user = u;
   state.plans = {};
   state.lastPlan = {};
@@ -194,28 +137,22 @@ $("#user-form").addEventListener("submit", async (e) => {
   const f = e.target.elements;
   const name = f.name.value.trim();
   if (!name) return f.name.focus();
-  const pin = f.pin.value.trim();
-  if (pin && !/^\d{4,8}$/.test(pin)) { notice("A PIN is 4 to 8 digits."); return f.pin.focus(); }
   try {
-    const u = await api("/api/users", { json: { name, unit: state.newUnit, pin: pin || null } });
-    saveToken(u.id, u.token);
-    f.name.value = f.pin.value = "";
+    const u = await api("/api/users", { json: { name, unit: state.newUnit } });
+    f.name.value = "";
     selectUser(u);
     $("#user-sheet").close();
   } catch (err) {
     notice(err.message);
   }
 });
-// Enter in the name or PIN box would otherwise "click" the first submit button in the form, which is the close button.
-for (const field of [$("#user-form").elements.name, $("#user-form").elements.pin]) {
-  field.addEventListener("keydown", (e) => {
-    if (e.key !== "Enter") return;
-    e.preventDefault();
-    $("#user-form").requestSubmit($('#user-form button[value="add"]'));
-  });
-}
+// Enter in the name box would otherwise "click" the first submit button in the form, which is the close button.
+$("#user-form").elements.name.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  e.preventDefault();
+  $("#user-form").requestSubmit($('#user-form button[value="add"]'));
+});
 $("#user-sheet").addEventListener("cancel", (e) => { if (!state.user) e.preventDefault(); });
-$("#user-sheet").addEventListener("close", () => showPinLogin(null));
 
 function requireUser() {
   if (state.user) return true;
@@ -357,8 +294,13 @@ function plateLine(exId, weight, u) {
     <span class="plates-label">Per side</span>${chips}${rest}</span>`;
 }
 
+// Tag for how a plan was made: the rule that fired, or "your pick" when the lifter chose an alternative.
+const ruleTag = (p) => (p.rule === "chosen_option" ? "your pick" : p.rule.replaceAll("_", " "));
+
 function planBlock(p, heading = "Next time") {
   const w = p.next_weight == null ? "bodyweight" : `${fmtNum(p.next_weight)} ${p.unit}`;
+  if (p.choice?.decision === "accepted" && p.choice.key !== "a") heading = `Your pick · ${p.choice.label}`;
+  if (p.choice?.decision === "declined") heading = "Suggested · you're planning this one";
   const last = p.last || {};
   const lastW = last.weight == null ? "BW" : `${fmtNum(last.weight)} ${p.unit}`;
   return `
@@ -367,9 +309,10 @@ function planBlock(p, heading = "Next time") {
       <span class="plan-lift">${esc(p.exercise_name || p.exercise_id)}</span>
       <div class="plan-numbers">${p.next_sets} × ${p.next_reps} <small>@ ${esc(w)}</small></div>
       ${plateLine(p.exercise_id, p.next_weight, p.unit)}
+      ${p.choice?.focus && p.choice.decision === "accepted" ? `<p class="plan-focus">Focus: ${esc(p.choice.focus)}</p>` : ""}
       <p class="plan-why">${esc(p.explanation)}</p>
       <div class="plan-meta">
-        <span class="tag">${esc(p.rule.replaceAll("_", " "))}</span>
+        <span class="tag">${esc(ruleTag(p))}</span>
         <span class="tag">${p.explained_by === "llm" ? "qwen" : "template"}</span>
       </div>
       <div class="plan-delta">
@@ -380,11 +323,11 @@ function planBlock(p, heading = "Next time") {
 }
 
 const HOW = {
-  voice: ["Hold the button.", "Say the lift, sets × reps and weight, e.g. “squats, four sets of five at 80”.",
-    "Add how it felt: easy, hard, a grind.", "Let go, check the card and save.",
-    "Done for the day? Tap Finish workout."],
+  voice: ["Tap the button. It turns green while it listens.", "Say the lift, sets × reps and weight, e.g. “squats, four sets of five at 80”.",
+    "Add how it felt: easy, hard, a grind.", "Tap again to stop, check the card and save.",
+    "Pick one of the next-session options, or decline and plan it yourself.", "Done for the day? Tap Finish workout."],
   manual: ["Pick the lift. It fills in from your plan.", "Adjust sets, reps and weight.", "Tap an effort if you want.", "Save set.",
-    "Done for the day? Tap Finish workout."],
+    "Pick one of the next-session options, or decline and plan it yourself.", "Done for the day? Tap Finish workout."],
 };
 
 // The side panel only shows a plan; when there is none it stays empty and the page uses one column.
@@ -392,7 +335,63 @@ function renderSide(view) {
   const side = $(`[data-view="${view}"] [data-side]`);
   if (!side) return;
   const p = state.lastPlan[view];
-  side.innerHTML = p ? planBlock(p) : "";
+  side.innerHTML = p ? planBlock(p) + '<div class="plan-options" data-options></div>' : "";
+  if (p && state.user) loadOptions(view, p.exercise_id);
+}
+
+// ---------- plan options: Qwen proposes, the rules check, the lifter picks one or declines ----------
+// Every offer and answer is stored by the server: it is the data for the user evaluation.
+
+function optionCard(o, offer) {
+  const w = o.weight == null ? "bodyweight" : `${fmtNum(o.weight)} ${o.unit}`;
+  const chosen = offer.decision === "accepted" && offer.chosen_key === o.key;
+  return `
+    <button type="button" class="option ${chosen ? "is-chosen" : ""}" data-pick="${esc(o.key)}" aria-pressed="${chosen}">
+      <span class="option-head"><b>${esc(o.label)}</b>
+        <span class="tag">${o.source === "qwen" ? "qwen idea" : "rules"}</span>
+        ${o.adjusted ? '<span class="tag" title="The rules changed a number Qwen proposed">checked</span>' : ""}</span>
+      <span class="option-numbers">${o.sets} × ${o.reps} <small>@ ${esc(w)}</small></span>
+      ${o.focus ? `<span class="option-focus">Focus: ${esc(o.focus)}</span>` : ""}
+      ${o.why ? `<span class="option-why">${esc(o.why)}</span>` : ""}
+    </button>`;
+}
+
+function offerBlock(offer) {
+  const declined = offer.decision === "declined";
+  return `
+    <div class="section-head"><span class="eyebrow">Pick your next session</span>
+      <span class="section-note">${offer.generated_by === "qwen" ? "Ideas from Qwen, checked by the rules" : "Qwen is off: rule options"}</span></div>
+    <div class="option-list">${offer.options.map((o) => optionCard(o, offer)).join("")}</div>
+    <button type="button" class="btn btn-ghost btn-sm option-decline ${declined ? "is-chosen" : ""}" data-pick="" aria-pressed="${declined}">
+      ${declined ? "You're planning this one yourself" : "None of these, I'll plan it myself"}</button>`;
+}
+
+async function loadOptions(view, exerciseId) {
+  const slot = $(`[data-view="${view}"] [data-side] [data-options]`);
+  if (!slot) return;
+  slot.innerHTML = '<p class="side-empty">Asking Qwen for other ways to do it…</p>';
+  let offer;
+  try {
+    offer = await api(`/api/users/${state.user.id}/plan/${encodeURIComponent(exerciseId)}/options`);
+  } catch {
+    slot.innerHTML = "";
+    return;
+  }
+  if (state.lastPlan[view]?.exercise_id !== exerciseId) return; // the panel moved on meanwhile
+  slot.innerHTML = offerBlock(offer);
+  $$("[data-pick]", slot).forEach((b) => b.addEventListener("click", async () => {
+    const key = b.dataset.pick || null;
+    try {
+      const plan = await api(`/api/plan-offers/${offer.id}/choice`, { json: { chosen_key: key } });
+      state.plans[plan.exercise_id] = plan;
+      for (const v of ["voice", "manual"]) if (state.lastPlan[v]?.exercise_id === plan.exercise_id) state.lastPlan[v] = plan;
+      renderSide(view);
+      renderRail();
+      notice(key ? "Plan saved for next time" : "Got it: you'll plan this lift yourself");
+    } catch (err) {
+      notice(err.message);
+    }
+  }));
 }
 
 $$("[data-how]").forEach((b) => b.addEventListener("click", () => {
@@ -692,6 +691,7 @@ function renderNext(w, { fresh = false } = {}) {
       <span class="row-num">${String(i + 1).padStart(2, "0")}</span>
       <div class="row-text">
         <span class="row-title">${esc(p.exercise_name || p.exercise_id)}</span>
+        ${p.choice?.focus && p.choice.decision === "accepted" ? `<span class="row-sub">Focus: ${esc(p.choice.focus)}</span>` : ""}
         <span class="row-sub why">${esc(p.explanation)}</span>
       </div>
       <div class="next-end">
@@ -705,7 +705,7 @@ function renderNext(w, { fresh = false } = {}) {
   const sets = w.next_session.reduce((a, p) => a + p.next_sets, 0);
   $("#next-body").innerHTML = `
     <div class="workout-overview"><p>${esc(w.overview)}</p></div>
-    <div class="section-head"><span class="eyebrow">${n} lift${n === 1 ? "" : "s"} · ${sets} sets</span><span class="section-note">Rules pick the numbers</span></div>
+    <div class="section-head"><span class="eyebrow">${n} lift${n === 1 ? "" : "s"} · ${sets} sets</span><span class="section-note">Rules check every number</span></div>
     ${plans ? `<div class="next-list">${plans}</div>` : '<p class="empty">No recognised lifts to plan. Pick a lift on each set to get a plan.</p>'}
     ${unplanned.length ? `<p class="sheet-note">Not planned (no matching lift): ${esc(unplanned.join(", "))}.</p>` : ""}`;
 }
@@ -779,7 +779,8 @@ async function renderRail() {
         <button type="button" class="rail-lift" data-jump-lift="${esc(p.exercise_id)}" title="${esc(p.explanation)}">
           <span class="tile-mark">${esc(initials(p.exercise_name || p.exercise_id))}</span>
           <span class="rail-lift-text"><span class="rail-lift-title">${esc(p.exercise_name)}</span>
-          <span class="rail-lift-sub">next ${p.next_sets}×${p.next_reps} @ ${esc(fmtWeight(p.next_weight, p.unit))}</span></span>
+          <span class="rail-lift-sub">${p.choice?.decision === "declined" ? "you plan this one"
+            : `next ${p.next_sets}×${p.next_reps} @ ${esc(fmtWeight(p.next_weight, p.unit))}`}</span></span>
         </button>`).join("")
     : '<p class="rail-empty">Lifts you log show up here.</p>';
 }
@@ -845,20 +846,38 @@ function stopMeter() {
   voice.audio = null;
 }
 
+const IDLE_LABEL = "Tap to talk";
+const MAX_RECORD_MS = 30000; // a spoken set takes ~5 s; never keep the mic open longer than this
+
+// Tap to start, tap again to stop. Also stops on its own after MAX_RECORD_MS or if the page is hidden.
+function toggleRecording() {
+  if (voice.btn.classList.contains("busy")) return;
+  if (voice.starting || voice.recorder?.state === "recording") stopRecording();
+  else startRecording();
+}
+
 async function startRecording() {
   if (!requireUser()) return;
-  if (voice.recorder?.state === "recording") return;
+  if (voice.starting || voice.recorder?.state === "recording") return;
   if (!navigator.mediaDevices?.getUserMedia) {
-    setVoiceStatus("The mic needs HTTPS. Open the Tailscale https:// link, or use Manual.", true);
+    setVoiceStatus("This browser can't use the mic here. Open http://localhost:8000, or use Manual.", true);
     return;
   }
   voice.wantStop = false;
+  voice.starting = true;
   voice.pressedAt = performance.now();
   voice.startedAt ??= voice.pressedAt;
   try {
     voice.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
   } catch {
     setVoiceStatus("Microphone blocked. Allow it in the browser, or use Manual.", true);
+    return;
+  } finally {
+    voice.starting = false;
+  }
+  if (voice.wantStop) { // tapped again while the permission prompt was up: don't start at all
+    voice.stream.getTracks().forEach((t) => t.stop());
+    voice.label.textContent = IDLE_LABEL;
     return;
   }
   voice.chunks = [];
@@ -867,16 +886,18 @@ async function startRecording() {
   voice.recorder.onstop = onRecordingStopped;
   voice.recorder.start();
   voice.btn.classList.add("recording");
-  setVoiceStatus("Listening. Let go when you're done.");
+  voice.btn.setAttribute("aria-pressed", "true");
+  voice.btn.setAttribute("aria-label", "Stop recording");
+  setVoiceStatus("Listening. Tap again when you're done.");
   startMeter(voice.stream);
   const t0 = performance.now();
   const tickLabel = () => {
     const s = Math.floor((performance.now() - t0) / 1000);
-    voice.label.textContent = `Recording 0:${String(s).padStart(2, "0")}`;
+    voice.label.textContent = `Recording 0:${String(s).padStart(2, "0")} · tap to stop`;
+    if (performance.now() - t0 >= MAX_RECORD_MS) stopRecording();
   };
   tickLabel();
   voice.timer = setInterval(tickLabel, 250);
-  if (voice.wantStop) stopRecording(); // released while the permission prompt was up
 }
 
 function stopRecording() {
@@ -888,11 +909,13 @@ async function onRecordingStopped() {
   clearInterval(voice.timer);
   stopMeter();
   voice.btn.classList.remove("recording");
+  voice.btn.setAttribute("aria-pressed", "false");
+  voice.btn.setAttribute("aria-label", "Start recording");
   voice.stream?.getTracks().forEach((t) => t.stop());
   if (performance.now() - voice.pressedAt < 600) {
-    voice.label.textContent = "Hold to talk";
+    voice.label.textContent = IDLE_LABEL;
     showLevel("off");
-    setVoiceStatus("Hold the button while you talk.", true);
+    setVoiceStatus("Too short. Tap, say the set, then tap again to stop.", true);
     return;
   }
   const type = voice.recorder.mimeType || "audio/webm";
@@ -906,7 +929,7 @@ async function onRecordingStopped() {
   try {
     showConfirm(await api("/api/log/audio", { method: "POST", body: form }));
   } catch (err) {
-    voice.label.textContent = "Hold to talk";
+    voice.label.textContent = IDLE_LABEL;
     setVoiceStatus(err.message, true);
   } finally {
     voice.btn.classList.remove("busy");
@@ -955,17 +978,16 @@ function resetVoice() {
   voice.card.hidden = true;
   voice.parsed = null;
   voice.startedAt = null;
-  voice.label.textContent = "Hold to talk";
+  voice.label.textContent = IDLE_LABEL;
 }
 
-voice.btn.addEventListener("pointerdown", (e) => { e.preventDefault(); voice.btn.setPointerCapture?.(e.pointerId); startRecording(); });
-voice.btn.addEventListener("pointerup", stopRecording);
-voice.btn.addEventListener("pointercancel", stopRecording);
+// A click covers mouse, touch, and Enter/Space on the focused button.
+voice.btn.addEventListener("click", toggleRecording);
 voice.btn.addEventListener("contextmenu", (e) => e.preventDefault());
-voice.btn.addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); startRecording(); } });
-voice.btn.addEventListener("keyup", (e) => { if (e.key === " " || e.key === "Enter") stopRecording(); });
+// Leaving the app (switching tabs, locking the phone) ends the recording instead of leaving the mic on.
+document.addEventListener("visibilitychange", () => { if (document.hidden) stopRecording(); });
 
-$("[data-discard]").addEventListener("click", () => { resetVoice(); setVoiceStatus("Discarded. Hold to try again."); });
+$("[data-discard]").addEventListener("click", () => { resetVoice(); setVoiceStatus("Discarded. Tap to try again."); });
 
 voice.card.addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -990,7 +1012,7 @@ voice.card.addEventListener("submit", async (e) => {
       log_seconds: voice.startedAt ? (performance.now() - voice.startedAt) / 1000 : null,
     });
     resetVoice();
-    setVoiceStatus("Saved. Hold to log the next one.");
+    setVoiceStatus("Saved. Tap to log the next one.");
     state.lastPlan.voice = plan;
     renderSide("voice");
     renderToday("voice");
@@ -1030,9 +1052,11 @@ manual.form.elements.exercise_id.addEventListener("change", (e) => {
   const f = manual.form.elements;
   const p = state.plans[id] || null;
   if (p) {
-    f.sets.value = p.next_sets;
-    f.reps.value = p.next_reps;
-    f.weight.value = p.next_weight ?? "";
+    // Declined the options: start from last time, the lifter plans it themselves.
+    const own = p.choice?.decision === "declined" && p.last;
+    f.sets.value = own ? p.last.sets : p.next_sets;
+    f.reps.value = own ? p.last.reps : p.next_reps;
+    f.weight.value = (own ? p.last.weight : p.next_weight) ?? "";
     renderSetReps(manual.form);
   } else {
     const ex = state.exercises.find((x) => x.id === id);
@@ -1115,10 +1139,11 @@ async function renderYou() {
         <div class="row plan-row">
           <span class="row-num">${String(i + 1).padStart(2, "0")}</span>
           <div class="row-text"><span class="row-title">${esc(p.exercise_name)}</span>
+            ${p.choice?.focus && p.choice.decision === "accepted" ? `<span class="row-sub">Focus: ${esc(p.choice.focus)}</span>` : ""}
             <span class="row-sub why">${esc(p.explanation)}</span>
             ${plateLine(p.exercise_id, p.next_weight, p.unit)}
-            <span class="plan-meta" style="margin-top:8px"><span class="tag">${esc(p.rule.replaceAll("_", " "))}</span><span class="tag">${p.explained_by === "llm" ? "qwen" : "template"}</span></span></div>
-          <span class="row-end">${p.next_sets} × ${p.next_reps} · ${esc(fmtWeight(p.next_weight, p.unit))}</span>
+            <span class="plan-meta" style="margin-top:8px"><span class="tag">${esc(p.choice?.decision === "declined" ? "you plan this one" : ruleTag(p))}</span><span class="tag">${p.explained_by === "llm" ? "qwen" : "template"}</span></span></div>
+          <span class="row-end">${p.choice?.decision === "declined" ? "your plan" : `${p.next_sets} × ${p.next_reps} · ${esc(fmtWeight(p.next_weight, p.unit))}`}</span>
         </div>`).join("")
     : '<p class="empty">Log a lift and your next session shows up here.</p>';
 
@@ -1167,42 +1192,9 @@ function renderSystem() {
     <div class="status-row"><span class="dot ${h.stt.ok ? "is-ok" : "is-error"}"></span><span>Speech to text</span><span>whisper ${esc(h.stt.model)}</span></div>
     <div class="status-row"><span class="dot ${h.llm.ok ? "is-ok" : "is-warn"}"></span><span>Language model</span><span>${h.llm.ok ? esc(h.llm.model) : "offline · rules + templates"}</span></div>
     <div class="status-row"><span class="dot is-ok"></span><span>Exercises</span><span><button type="button" class="link-inline" data-open-lifts>${esc(exLabel)}</button></span></div>
-    <div class="status-row"><span class="dot is-ok"></span><span>Host</span><span>${esc(location.host)}</span></div>
-    ${state.user ? `<div class="status-row"><span class="dot ${state.user.has_pin ? "is-ok" : "is-warn"}"></span><span>PIN</span><span><button type="button" class="link-inline" data-open-pin>${state.user.has_pin ? "Change or remove" : "Set a PIN"}</button></span></div>` : ""}`
+    <div class="status-row"><span class="dot is-ok"></span><span>Host</span><span>${esc(location.host)}</span></div>`
     : '<div class="status-row"><span class="dot is-error"></span><span>Server unreachable</span><span></span></div>';
 }
-
-// ---------- PIN ----------
-
-function openPinSheet() {
-  if (!state.user) return;
-  const f = $("#pin-form").elements;
-  f.current.value = f.next.value = "";
-  $("#pin-current-field").hidden = !state.user.has_pin;
-  $("#pin-sheet-h").textContent = state.user.has_pin ? `${state.user.name}'s PIN` : `Set a PIN for ${state.user.name}`;
-  $("#pin-sheet").showModal();
-  (state.user.has_pin ? f.current : f.next).focus();
-}
-
-$("[data-close-pin]").addEventListener("click", () => $("#pin-sheet").close());
-document.addEventListener("click", (e) => { if (e.target.closest("[data-open-pin]")) openPinSheet(); });
-$("#pin-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const f = e.target.elements;
-  const next = f.next.value.trim();
-  if (next && !/^\d{4,8}$/.test(next)) { notice("A PIN is 4 to 8 digits."); return f.next.focus(); }
-  try {
-    const u = await api(`/api/users/${state.user.id}/pin`, {
-      method: "PUT", json: { current_pin: f.current.value.trim() || null, new_pin: next || null },
-    });
-    if (u.token) saveToken(u.id, u.token); else forgetToken(u.id);
-    selectUser(u);
-    $("#pin-sheet").close();
-    notice(u.has_pin ? "PIN saved" : "PIN removed");
-  } catch (err) {
-    notice(err.message);
-  }
-});
 
 // ---------- custom lifts ----------
 
@@ -1404,7 +1396,6 @@ window.addEventListener("hashchange", route);
 
 (async function boot() {
   state.sessions = store.get("spotter.sessions", {});
-  state.tokens = store.get("spotter.tokens", {});
   try {
     state.exercises = await api("/api/exercises");
   } catch {
@@ -1420,16 +1411,8 @@ window.addEventListener("hashchange", route);
       state.user = users.find((u) => u.id === saved.id) || null;
     } catch { state.user = null; }
   }
-  if (state.user?.has_pin && !state.tokens[state.user.id]) {
-    const locked = state.user;
-    state.user = null;
-    renderUser();
-    route();
-    openUserSheet(locked);
-    return;
-  }
   renderUser();
   route();
   if (!state.user) openUserSheet();
-  if (!window.isSecureContext) setVoiceStatus("Voice needs the https:// Tailscale link. Manual works here.", true);
+  if (!window.isSecureContext) setVoiceStatus("Voice needs http://localhost:8000 on this computer. Manual works here.", true);
 })();

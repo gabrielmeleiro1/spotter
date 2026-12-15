@@ -25,7 +25,6 @@
     <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
     <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></symbol>
     <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0V4ZM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M10 17h4v3h-4z"/></symbol>
-    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
     <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></symbol>
     <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4ZM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
     <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4ZM17 9l5 6M22 9l-5 6"/></symbol>
@@ -88,11 +87,11 @@
             </div>
 
             <div class="recorder">
-              <button id="record" class="record" type="button" aria-label="Hold to record">
+              <button id="record" class="record" type="button" aria-label="Start recording" aria-pressed="false">
                 <svg class="icon"><use href="#i-mic"/></svg>
               </button>
               <div class="recorder-copy">
-                <span class="recorder-title" id="record-label">Hold to talk</span>
+                <span class="recorder-title" id="record-label">Tap to talk</span>
                 <span class="recorder-status" id="voice-status" role="status" aria-live="polite">Say the lift, sets, reps, weight and how it felt.</span>
                 <span class="pbar-ascii" id="level" aria-hidden="true"></span>
               </div>
@@ -201,7 +200,7 @@
 
           <div class="you-grid">
             <div>
-              <div class="section-head"><span class="eyebrow">Next session</span><span class="section-note">Rules pick the numbers. The model explains why.</span><button type="button" class="link-inline" id="last-workout-btn" hidden>Next workout plan</button></div>
+              <div class="section-head"><span class="eyebrow">Next session</span><span class="section-note">Rules check every number. Your pick becomes the plan.</span><button type="button" class="link-inline" id="last-workout-btn" hidden>Next workout plan</button></div>
               <div class="rows" id="plans"></div>
 
               <div class="section-head"><span class="eyebrow">History</span></div>
@@ -254,7 +253,7 @@
         <button class="btn btn-ghost btn-icon btn-sm" value="close" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
       </div>
       <ol class="how" id="how-steps"></ol>
-      <p class="sheet-note">After you save a set, the next session for that lift appears with the reason. When you are done, tap Finish workout for the full plan for next time. Rules pick the numbers; the model explains them.</p>
+      <p class="sheet-note">After you save a set, Spotter offers up to three ways to train that lift next time: the standard step plus ideas from Qwen, with every number checked by the rules. Pick one to make it your plan, or decline and plan it yourself. When you are done, tap Finish workout for the full plan.</p>
       <button class="btn btn-primary" value="close">Got it</button>
     </form>
   </dialog>
@@ -298,42 +297,14 @@
       </div>
       <p class="sheet-note">Each person gets their own log and plan.</p>
       <div class="user-list" id="user-list"></div>
-      <div class="pin-login" id="pin-login" hidden>
-        <label class="field">
-          <span class="field-label" id="pin-login-label">PIN</span>
-          <input class="field-input mono" id="pin-login-input" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" placeholder="4-8 digits">
-        </label>
-        <button type="button" class="btn btn-ghost" id="pin-login-cancel">Back</button>
-        <button type="button" class="btn btn-primary" id="pin-login-go">Log in</button>
-      </div>
       <div class="new-user">
         <input class="field-input" name="name" placeholder="New name" aria-label="New lifter name" maxlength="40">
-        <input class="field-input mono new-pin" name="pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8" pattern="\d{4,8}" placeholder="PIN (optional)" aria-label="PIN for the new lifter, optional">
         <div class="seg-control" role="radiogroup" aria-label="Unit" id="unit-seg">
           <button type="button" class="seg-control-btn is-active" data-unit-opt="kg" role="radio" aria-checked="true">kg</button>
           <button type="button" class="seg-control-btn" data-unit-opt="lb" role="radio" aria-checked="false">lb</button>
         </div>
         <button class="btn btn-primary" value="add">Add</button>
       </div>
-    </form>
-  </dialog>
-
-  <dialog id="pin-sheet" class="sheet" aria-labelledby="pin-sheet-h">
-    <form class="sheet-body" id="pin-form" autocomplete="off">
-      <div class="sheet-head">
-        <span class="eyebrow" id="pin-sheet-h">PIN</span>
-        <button type="button" class="btn btn-ghost btn-icon btn-sm" data-close-pin aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
-      </div>
-      <p class="sheet-note">A PIN keeps your log and plan private when others use the same Spotter. Leave the new PIN empty to remove it.</p>
-      <label class="field" id="pin-current-field">
-        <span class="field-label">Current PIN</span>
-        <input class="field-input mono" name="current" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8">
-      </label>
-      <label class="field">
-        <span class="field-label">New PIN</span>
-        <input class="field-input mono" name="next" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8" pattern="\d{4,8}" placeholder="4-8 digits">
-      </label>
-      <button type="submit" class="btn btn-primary">Save PIN</button>
     </form>
   </dialog>
 
