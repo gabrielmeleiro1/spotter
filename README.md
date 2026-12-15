@@ -1,14 +1,20 @@
 # Spotter
 
-Voice-first workout logger that adapts your next session and explains why.
+Voice-first workout logger that offers you ways to train next session, checks them, and explains why.
 Generative AI course project (4036GENAIY, 2026–27).
 
 ## How it works
-Phone browser records a set → **Whisper** (`large-v3-turbo`, local GPU) → **Qwen3.5-2B** (transcript → JSON)
+The browser records a set → **Whisper** (`large-v3-turbo`, local GPU or CPU) → **Qwen3.5-2B** (transcript → JSON)
 → exercise matching against an open dataset + SQLite log → **rules planner** (safe next weight)
-→ **Qwen3.5-2B** (explains the change in plain words).
+→ **Qwen3.5-2B** (explains the change, and proposes two alternative next sessions) → **rule checks** on every
+proposed number → the lifter **picks one option or declines** them all.
 
-The rules decide every number; the LLM only reads the set and explains the plan. Effort (RPE) is decided by
+The model proposes, the rules check, the lifter decides. After each saved set the app offers up to three plan
+options for that lift: the rules' standard step and two Qwen alternatives (e.g. a heavier day, an extra set, a
+technique day with a focus cue). Every Qwen number is held to the rules' caution (at most one plate step up,
+never heavier after a grind, at most one set more or fewer and one more rep per set, no extra work at the same weight after a
+grind; `backend/app/planner/options.py`); a trimmed option is marked "checked" and keeps Qwen's label only if it
+still fits. The pick becomes the plan; each offer and answer is stored for the user evaluation. Effort (RPE) is decided by
 rules too: a spoken RPE number wins, then an explicit word list (`"tough"` = 8.5, `"easy"` = 6.5), and the
 LLM's own guess only when neither appears (`backend/app/llm/effort.py`, chosen on the dev split). If Ollama
 is not running, a regex parser and template explanations take over automatically (and the regex parser doubles
@@ -18,7 +24,7 @@ The app has three tabs:
 
 | Tab | What it is for |
 | --- | --- |
-| **Voice** | Hold the button, say the set, check the card, save. |
+| **Voice** | Tap the button (it turns green), say the set, tap again, check the card, save. |
 | **Manual** | Keypad/stepper logging like Strong or Hevy. |
 | **You** | The individual view: next-session plan for every lift with a reason, progress, voice-vs-manual timing, history. |
 
@@ -26,10 +32,11 @@ Each lifter has their own log and plan. The app ships with 14 built-in core lift
 (see **Custom lifts** below) and they work in Voice, Manual and the planner like the built-in ones.
 
 ## Requirements
-- Python 3.11+ (developed with 3.12)
-- NVIDIA GPU recommended (developed on an RTX 4060 Ti, 8 GB); Whisper falls back to CPU
-- [Ollama](https://ollama.com) with `qwen3.5:2b` (optional: without it, regex + templates are used)
-- [Tailscale](https://tailscale.com) to reach the server from a phone over HTTPS (the mic needs HTTPS)
+- Python 3.11+ (developed with 3.12) and [uv](https://docs.astral.sh/uv/) for the setup commands below
+- NVIDIA GPU recommended (developed on an RTX 4060 Ti, 8 GB); Whisper falls back to CPU (also tested on an
+  Apple M1 Pro)
+- [Ollama](https://ollama.com) with `qwen3.5:2b` (optional: without it, regex + templates are used).
+  macOS: `brew install ollama`
 
 ## Setup (once)
 Windows (PowerShell):
@@ -49,15 +56,11 @@ macOS/Linux: the same with `~/.venvs/spotter/bin/python`. Paths and model settin
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\start.ps1
 ```
-(`scripts/start.sh` on macOS/Linux.) The script starts Ollama if needed, runs
-`tailscale serve --bg --https=443 8000`, prints the phone link and starts the server on `127.0.0.1:8000`.
-Tailscale Serve keeps the app private to our tailnet; nothing is exposed to the internet.
+(`scripts/start.sh` on macOS/Linux.) The script starts Ollama if needed and serves the app on
+http://localhost:8000. Everything runs on this computer; nothing is exposed to the network. Open the app in a
+browser on the same computer: browsers allow the microphone on `localhost`, so Voice works there.
 
-- On the PC: http://localhost:8000
-- On a phone: install Tailscale, sign in to the same tailnet, open `https://<pc-name>.<tailnet>.ts.net`
-- Stop sharing: `tailscale serve --https=443 off`
-
-The first voice log after start-up takes a few seconds while Whisper loads onto the GPU, and the first LLM
+The first voice log after start-up takes a few seconds while Whisper loads (onto the GPU if there is one), and the first LLM
 call up to ~40 s while Qwen loads. After that a spoken set takes about 1 s (Whisper ≈ 0.5 s, Qwen ≈ 0.7 s on
 the RTX 4060 Ti; both together use about 5 of the 8 GB).
 
@@ -67,9 +70,11 @@ Each saved set also records which parser read it (`parser = llm` or `rules`) in 
 
 ## How to use
 1. Open the app and pick who is lifting (or add a name and kg or lb).
-2. **Voice**: hold the mic button and say e.g. *"squats, four sets of five at 80, the last one was a grind"*.
-   Let go. Check the card (exercise, sets, reps, weight, effort), fix anything wrong, tap **Save set**.
-   The next-session plan for that lift appears with a short reason.
+2. **Voice**: tap the mic button (it turns green while listening) and say e.g. *"squats, four sets of five at 80, the last one was a grind"*.
+   Tap it again to stop (it also stops by itself after 30 s). Check the card (exercise, sets, reps, weight, effort), fix anything wrong, tap **Save set**.
+   The next-session plan for that lift appears with a short reason, and below it **Pick your next session**:
+   the standard step plus two Qwen ideas (checked by the rules). Tap one to make it your plan, or
+   *None of these* to plan it yourself.
 3. **Manual**: pick the lift (it prefills from your plan), adjust with − / +, optionally tap an effort, **Save set**.
 4. **You**: your next session for every lift, why it changed, progress lines, how long logging took
    in each mode, and your full history (tap × to delete, with undo).
@@ -91,9 +96,9 @@ Effort is RPE: 10 = nothing left, 9 = one rep left, 8 = two left. "A grind" is r
   `git restore <path>` to bring the original back and delete the copy.
 - **pytest `PermissionError` on `pytest-of-<user>`**: pass a different temp folder, e.g.
   `pytest --basetemp $HOME\.pytest_tmp -p no:cacheprovider`.
-- **Phone shows "No speech heard"**: hold the button for the whole sentence and release after you finish.
-- **Phone link does not load**: Tailscale must be on for both the phone and the PC, and HTTPS/Serve must be
-  enabled once for the tailnet in the Tailscale admin console.
+- **"No speech heard"**: tap once before you start talking and again after you finish.
+- **Voice says the mic is not available**: open the app at `http://localhost:8000` (not the computer's IP
+  address); browsers only allow the microphone on `localhost` or HTTPS.
 
 ## Evaluation
 The evaluation has three parts:
@@ -104,7 +109,11 @@ The evaluation has three parts:
    in `data/recordings/<Speaker>/sNNN.<ext>`; `s056` was never recorded and is marked `excluded`; `s050` was
    recorded by two speakers). Every 5th line is the **dev** split (20 lines, used to tune); the other 79
    recorded lines are the **test** split.
-2. **Plan explanation check (synthetic histories):** `eval/explanation_check.py` runs `explain()` on 20
+2. **User evaluation (plan acceptance):** how often lifters pick a generated plan for their next session
+   versus declining it, who proposed the picked option (Qwen or rules), and whether their next set followed
+   the pick. `eval/plan_acceptance.py` counts this from the app's database (same counting as `/api/users/{id}/stats`,
+   `backend/app/planner/acceptance.py`) and writes `eval/outputs/plan_acceptance.json`.
+3. **Plan explanation check (synthetic histories):** `eval/explanation_check.py` runs `explain()` on 20
    synthetic workout histories covering all 5 progression rules (`add_weight`, `add_rep`, `hold_after_grind`,
    `deload`, `bodyweight_add_rep`), compares Qwen's output against the deterministic template, automatically
    checks word count (≤ 40 words), planned load mention, and no invented numbers, and writes
@@ -121,6 +130,9 @@ python -m eval.extraction_accuracy --source whisper --split test
 
 # 3. Synthetic plan explanation check -> eval/outputs/explanation_check.csv
 python -m eval.explanation_check
+
+# 4. User evaluation: plan options accepted vs declined -> eval/outputs/plan_acceptance.json
+python -m eval.plan_acceptance                      # or --db <copy of spotter.db>, --exclude <test lifters>
 ```
 `wer.py` and `extraction_accuracy.py` accept `--split test|dev|all` (default `test`), and
 `extraction_accuracy.py` accepts `--tag NAME` so before/after runs do not overwrite each other.
@@ -172,13 +184,23 @@ backend/app/
   stt/             Whisper (faster-whisper), GPU with CPU fallback
   llm/             Ollama client, extractor (+ regex fallback), effort rules, explainer, prompts
   planner/rules.py deterministic progression rules
+  planner/options.py  plan options: Qwen alternatives + rule checks; acceptance.py counts picks vs declines
   exercises/       fuzzy matching of spoken names to the dataset and custom lifts
   db/              SQLite models (users, sessions, logged sets, custom lifts)
-frontend/          phone web app (Voice / Manual / You)
+frontend/          web app (Voice / Manual / You)
 scripts/           start, seed exercises, download models
-eval/              wer.py, extraction_accuracy.py, explanation_check.py, outputs/
+eval/              wer.py, extraction_accuracy.py, explanation_check.py, plan_acceptance.py, outputs/
 data/, docs/, tests/
 ```
+
+## Use of generative AI
+- Development: Claude Code (Anthropic) helped write the 18 Nov backend, phone app and start scripts;
+  we reviewed the code and checked it with the tests and by using the app. TODO: add the rest of the team's use.
+- Final changes (15 Dec 2026): Claude Code with Claude Opus 5.5 (high effort) implemented the plan options
+  (Qwen proposes, rules check, the lifter picks or declines) and their rule checks, and the plan-acceptance
+  evaluation. We reviewed the changes and checked them with the test suite and by using the app.
+- Inside the system: Whisper (speech-to-text) and Qwen3.5-2B (extraction, plan alternatives and
+  explanations), both run locally.
 
 ## Milestones
 | Date | Milestone |
@@ -186,12 +208,13 @@ data/, docs/, tests/
 | 4 Nov 2026 | Proposal submitted |
 | 12 Nov 2026 | Repository scaffold: pipeline outline, rules planner, voice page |
 | 18 Nov 2026 | Working pipeline: exercise dataset, per-user log, LLM with regex fallback, plans with explanations |
-| 18 Nov 2026 | Phone app with Voice, Manual and You tabs; runs from the home PC over Tailscale HTTPS |
+| 18 Nov 2026 | Web app with Voice, Manual and You tabs; runs on the home PC |
 | Weeks 10–11 | Record 99 sentences (4 speakers), label them, run WER, extraction, and synthetic explanation evaluation |
 | 2 Dec 2026 | Custom lifts, personas, UI fixes |
-| 3 Dec 2026 | Final version: full phone test over Tailscale with Whisper + Qwen3.5-2B on the home PC |
+| 3 Dec 2026 | Final version: full end-to-end test with Whisper + Qwen3.5-2B on the home PC |
 | 7 Dec 2026 | Demo slides |
 | 9 / 11 Dec 2026 | Demo and results |
+| 15 Dec 2026 | Plan options (Qwen proposes, rules check, lifter picks or declines) and plan-acceptance evaluation |
 | 23 Dec 2026 | Final report |
 
 ## Task allocation
@@ -199,9 +222,4 @@ data/, docs/, tests/
 | --- | --- |
 | Aaron | Phone app UI (Voice / Manual / You tabs, hold-to-talk redesign), custom lifts management, personas |
 | Arya | Evaluation (WER, extraction accuracy, explanation check), recording dataset (script, labels, speaker recordings), rule-based effort/RPE word list |
-| Gabriel | Backend pipeline (Whisper, Qwen extraction, rules planner, explainer), home-PC/Tailscale deployment, end-to-end testing |
-
-## Use of generative AI
-- Development: Claude Code (Anthropic) helped write the 18 Nov backend, phone app and start scripts;
-  we reviewed the code and checked it with the tests and by using the app. TODO: add the rest of the team's use.
-Inside the system: Whisper (speech-to-text) and Qwen3.5-2B (extraction and explanations), both run locally.
+| Gabriel | Backend pipeline (Whisper, Qwen extraction, rules planner, explainer), local deployment, end-to-end testing |
