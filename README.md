@@ -14,7 +14,8 @@ options for that lift: the rules' standard step and two Qwen alternatives (e.g. 
 technique day with a focus cue). Every Qwen number is held to the rules' caution (at most one plate step up,
 never heavier after a grind, at most one set more or fewer and one more rep per set, no extra work at the same weight after a
 grind; `backend/app/planner/options.py`); a trimmed option is marked "checked" and keeps Qwen's label only if it
-still fits. The pick becomes the plan; each offer and answer is stored for the user evaluation. Effort (RPE) is decided by
+still fits. The pick becomes the plan; each offer and answer is stored so the app is ready to measure plan
+acceptance and follow-through in future user studies. Effort (RPE) is decided by
 rules too: a spoken RPE number wins, then an explicit word list (`"tough"` = 8.5, `"easy"` = 6.5), and the
 LLM's own guess only when neither appears (`backend/app/llm/effort.py`, chosen on the dev split). If Ollama
 is not running, a regex parser and template explanations take over automatically (and the regex parser doubles
@@ -136,7 +137,7 @@ GitHub Actions runs the tests and a syntax check of `frontend/app.js` on every p
   address); browsers only allow the microphone on `localhost` or HTTPS.
 
 ## Evaluation
-The evaluation has three parts:
+The offline evaluation has three parts (plus built-in plan-acceptance logging ready for future user studies):
 
 1. **Speech-to-text & extraction (recorded dataset):** The 100-line recording script is in
    `docs/recording_script.md` and its ground-truth labels are in `data/labelled/script.jsonl`. Four speakers
@@ -144,16 +145,18 @@ The evaluation has three parts:
    in `data/recordings/<Speaker>/sNNN.<ext>`; `s056` was never recorded and is marked `excluded`; `s050` was
    recorded by two speakers). Every 5th line is the **dev** split (20 lines, used to tune); the other 79
    recorded lines are the **test** split.
-2. **User evaluation (plan acceptance):** how often lifters pick a generated plan for their next session
-   versus declining it, who proposed the picked option (Qwen or rules), and whether their next set followed
-   the pick. `eval/plan_acceptance.py` counts this from the app's database (same counting as `/api/users/{id}/stats`,
-   `backend/app/planner/acceptance.py`) and writes `eval/outputs/plan_acceptance.json`.
-3. **Plan explanation check (synthetic histories):** `eval/explanation_check.py` runs `explain()` on 20
+2. **Plan explanation check (synthetic histories):** `eval/explanation_check.py` runs `explain()` on 20
    synthetic workout histories covering 5 of the 6 progression rules (`add_weight`, `add_rep`, `hold_after_grind`,
    `deload`, `bodyweight_add_rep`; `repeat_missed` needs the reps of each set, which these histories do not have),
    compares Qwen's output against the deterministic template, automatically
    checks word count (≤ 40 words), planned load mention, and no invented numbers, and writes
    `eval/outputs/explanation_check.csv` for reviewing rule-reasoning accuracy.
+3. **Plan options check (synthetic histories):** `eval/options_check.py` runs `Qwen3.5-2B` (`temperature=0.7`)
+   on the same 20 synthetic histories, comparing raw proposals against the output after `guard()`, deduplication,
+   and rule fallbacks, and writes `eval/outputs/options_check.csv` and `eval/outputs/options_check.json`.
+4. **Future user-study instrumentation (`eval/plan_acceptance.py`):** Counts plan acceptance, Qwen vs. rules
+   picks, and next-session follow-through from `data/spotter.db` (same counting as `/api/users/{id}/stats`,
+   `backend/app/planner/acceptance.py`).
 
 To reproduce from the repo root (with Ollama running):
 ```powershell
@@ -167,7 +170,10 @@ python -m eval.extraction_accuracy --source whisper --split test
 # 3. Synthetic plan explanation check -> eval/outputs/explanation_check.csv
 python -m eval.explanation_check
 
-# 4. User evaluation: plan options accepted vs declined -> eval/outputs/plan_acceptance.json
+# 4. Synthetic plan options check -> eval/outputs/options_check.{csv,json}
+python -m eval.options_check
+
+# 5. Optional future user study: plan acceptance from DB -> eval/outputs/plan_acceptance.json
 python -m eval.plan_acceptance                      # or --db <copy of spotter.db>, --exclude <test lifters>
 ```
 `wer.py` and `extraction_accuracy.py` accept `--split test|dev|all` (default `test`), and
@@ -207,6 +213,20 @@ and once generated unsafe coaching advice (`e20`: *"keep pushing until your form
 This supports keeping all progression math deterministic and motivates using templates (or a stronger/tighter
 explainer) in safety-sensitive fitness coaching.
 
+### Plan options results (synthetic, n = 20, `temperature=0.7`)
+Results in `eval/outputs/options_check.csv` and `eval/outputs/options_check.json` (run on a Google Colab Tesla T4 GPU, median 2.68 s per scenario):
+
+| Measure | Count | Share |
+| --- | ---: | ---: |
+| Valid structured JSON returned | 20 / 20 | 100.0% |
+| Scenarios keeping ≥ 1 Qwen alternative | 19 / 20 | 95.0% |
+| Evaluated Qwen proposals (first 2 per scenario) | 39 | — |
+| Passed `guard()` unchanged | 9 / 39 | 23.1% |
+| Numbers trimmed by `guard()` (and reason replaced) | 30 / 39 | 76.9% |
+| Labels rewritten by `guard()` | 19 / 39 | 48.7% |
+| Dropped as duplicates after checks | 12 / 39 | 30.8% |
+| Final alternative slots kept from Qwen / filled by rule fallback | 27 / 11 (of 38) | 71.1% / 28.9% |
+
 ### Open work
 - Remaining extraction errors are mostly Whisper mishearing numbers (e.g. *"at fifty"* → *"and 50"*); shorthand and spoken RPE are the hardest categories.
 - Consider defaulting plan explanations to the deterministic template (or testing a stricter prompt / larger model) given the 25% rule-reasoning score from Qwen3.5-2B.
@@ -226,19 +246,15 @@ backend/app/
   db/              SQLite models (users, sessions, logged sets, reps per set, custom lifts, plan offers, saved workouts)
 frontend/          web app (Voice / Manual / You), including the rest timer and plate calculator
 scripts/           start, seed exercises, download models
-eval/              wer.py, extraction_accuracy.py, explanation_check.py, plan_acceptance.py, outputs/
+eval/              wer.py, extraction_accuracy.py, explanation_check.py, options_check.py, plan_acceptance.py, outputs/
 data/, docs/, tests/
 .github/workflows/ runs the tests on GitHub
 ```
 
 ## Use of generative AI
-- Development: Claude Code (Anthropic) helped write the 18 Nov backend, phone app and start scripts;
-  we reviewed the code and checked it with the tests and by using the app. TODO: add the rest of the team's use.
-- Final changes (15 Dec 2026): Claude Code with Claude Opus 5.5 (high effort) implemented the plan options
-  (Qwen proposes, rules check, the lifter picks or declines) and their rule checks, and the plan-acceptance
-  evaluation. We reviewed the changes and checked them with the test suite and by using the app.
-- Inside the system: Whisper (speech-to-text) and Qwen3.5-2B (extraction, plan alternatives and
-  explanations), both run locally.
+- Inside the system: Whisper (`large-v3-turbo`) for speech-to-text and Qwen3.5-2B for extraction, plan alternatives and explanations, both run locally.
+- Implementation: Claude Code (Anthropic) helped scaffold the server, web app and start scripts, and later implement the plan options, deterministic rule checks (`guard`) and acceptance script. We reviewed the code, checked it with automated tests (`pytest`) and interactive use, and rewrote parts of it.
+- Final evaluation and report revision (22 Dec 2026): Antigravity with Gemini (Google) helped audit the evaluation design, write and run `eval/options_check.py` on Google Colab, restructure the report around the three offline evaluations, and verify numbers and references against the raw evaluation outputs.
 
 ## Milestones
 | Date | Milestone |
@@ -253,12 +269,13 @@ data/, docs/, tests/
 | 7 Dec 2026 | Demo slides |
 | 9 / 11 Dec 2026 | Demo and results |
 | 13 Dec 2026 | Finish workout, reps per set, plate calculator, rest timer, personal records, full RPE scale, explanation checks, tests on GitHub |
-| 15 Dec 2026 | Plan options (Qwen proposes, rules check, lifter picks or declines) and plan-acceptance evaluation |
+| 15 Dec 2026 | Plan options (Qwen proposes, rules check, lifter picks or declines) and plan-acceptance instrumentation |
+| 22 Dec 2026 | Offline plan-options evaluation (`eval/options_check.py`) on Colab GPU and final report polish |
 | 23 Dec 2026 | Final report |
 
 ## Task allocation
 | Member | Area |
 | --- | --- |
-| Aaron | Phone app UI (Voice / Manual / You tabs, hold-to-talk redesign), custom lifts management, personas |
+| Aaron | Phone app UI (Voice / Manual / You tabs, voice recording UI), custom lifts management, personas |
 | Arya | Evaluation (WER, extraction accuracy, explanation check), recording dataset (script, labels, speaker recordings), rule-based effort/RPE word list, Finish workout, reps per set and the repeat-missed rule, full RPE scale, plate calculator, rest timer with spoken cues, personal records, explanation checks, tests on GitHub |
 | Gabriel | Backend pipeline (Whisper, Qwen extraction, rules planner, explainer), local deployment, end-to-end testing |

@@ -1,0 +1,3356 @@
+{
+  "meta": {
+    "model": "qwen3.5:2b",
+    "temperature": 0.7,
+    "think": false,
+    "scenarios_count": 20,
+    "timestamp_utc": "2026-12-22T19:31:53.110308+00:00"
+  },
+  "summary": {
+    "scenarios": 20,
+    "valid_json_count": 20,
+    "valid_json_rate": 1.0,
+    "total_raw_proposals_returned": 45,
+    "total_proposals_evaluated": 39,
+    "numbers_adjusted_count": 30,
+    "numbers_adjusted_rate": 0.7692,
+    "unadjusted_count": 9,
+    "unadjusted_rate": 0.2308,
+    "why_replaced_count": 30,
+    "why_replaced_rate": 0.7692,
+    "why_replaced_without_number_change": 0,
+    "label_replaced_count": 19,
+    "label_replaced_rate": 0.4872,
+    "focus_dropped_count": 0,
+    "dropped_duplicate_count": 12,
+    "dropped_duplicate_rate": 0.3077,
+    "kept_qwen_options": 27,
+    "kept_qwen_unadjusted": 5,
+    "kept_qwen_adjusted": 22,
+    "total_rules_fallback_options": 11,
+    "scenarios_generated_by_qwen": 19,
+    "scenarios_with_2_qwen": 8,
+    "scenarios_with_1_qwen": 11,
+    "scenarios_with_0_qwen": 1,
+    "final_options_count_dist": {
+      "2": 2,
+      "3": 18
+    },
+    "latency_seconds": {
+      "median": 2.681,
+      "mean": 2.875,
+      "min": 1.259,
+      "max": 4.466
+    },
+    "violation_counts": {
+      "over_weight_jump": 7,
+      "heavier_after_hard": 4,
+      "above_deload_cap": 5,
+      "under_80pct": 0,
+      "missing_or_nonpos_weight": 5,
+      "extra_work_when_forbidden": 8,
+      "bw_had_weight": 4,
+      "sets_reps_out_of_bounds": 14,
+      "off_plate_weight": 1
+    }
+  },
+  "by_rule": {
+    "add_rep": {
+      "scenarios": 4,
+      "valid_json": 4,
+      "proposals_evaluated": 8,
+      "numbers_adjusted": 5,
+      "unadjusted": 3,
+      "why_replaced": 5,
+      "label_replaced": 3,
+      "dropped_duplicate": 2,
+      "qwen_kept": 6,
+      "rules_fallback": 2,
+      "generated_by_qwen": 4,
+      "violation_counts": {
+        "over_weight_jump": 2,
+        "heavier_after_hard": 0,
+        "above_deload_cap": 0,
+        "under_80pct": 0,
+        "missing_or_nonpos_weight": 2,
+        "extra_work_when_forbidden": 0,
+        "bw_had_weight": 0,
+        "sets_reps_out_of_bounds": 2,
+        "off_plate_weight": 0
+      }
+    },
+    "add_weight": {
+      "scenarios": 4,
+      "valid_json": 4,
+      "proposals_evaluated": 8,
+      "numbers_adjusted": 6,
+      "unadjusted": 2,
+      "why_replaced": 6,
+      "label_replaced": 2,
+      "dropped_duplicate": 1,
+      "qwen_kept": 7,
+      "rules_fallback": 1,
+      "generated_by_qwen": 4,
+      "violation_counts": {
+        "over_weight_jump": 2,
+        "heavier_after_hard": 0,
+        "above_deload_cap": 0,
+        "under_80pct": 0,
+        "missing_or_nonpos_weight": 3,
+        "extra_work_when_forbidden": 2,
+        "bw_had_weight": 0,
+        "sets_reps_out_of_bounds": 4,
+        "off_plate_weight": 1
+      }
+    },
+    "bodyweight_add_rep": {
+      "scenarios": 4,
+      "valid_json": 4,
+      "proposals_evaluated": 8,
+      "numbers_adjusted": 6,
+      "unadjusted": 2,
+      "why_replaced": 6,
+      "label_replaced": 5,
+      "dropped_duplicate": 3,
+      "qwen_kept": 5,
+      "rules_fallback": 3,
+      "generated_by_qwen": 4,
+      "violation_counts": {
+        "over_weight_jump": 0,
+        "heavier_after_hard": 0,
+        "above_deload_cap": 0,
+        "under_80pct": 0,
+        "missing_or_nonpos_weight": 0,
+        "extra_work_when_forbidden": 0,
+        "bw_had_weight": 3,
+        "sets_reps_out_of_bounds": 4,
+        "off_plate_weight": 0
+      }
+    },
+    "deload": {
+      "scenarios": 4,
+      "valid_json": 4,
+      "proposals_evaluated": 7,
+      "numbers_adjusted": 6,
+      "unadjusted": 1,
+      "why_replaced": 6,
+      "label_replaced": 4,
+      "dropped_duplicate": 1,
+      "qwen_kept": 6,
+      "rules_fallback": 2,
+      "generated_by_qwen": 4,
+      "violation_counts": {
+        "over_weight_jump": 2,
+        "heavier_after_hard": 2,
+        "above_deload_cap": 5,
+        "under_80pct": 0,
+        "missing_or_nonpos_weight": 0,
+        "extra_work_when_forbidden": 2,
+        "bw_had_weight": 0,
+        "sets_reps_out_of_bounds": 2,
+        "off_plate_weight": 0
+      }
+    },
+    "hold_after_grind": {
+      "scenarios": 4,
+      "valid_json": 4,
+      "proposals_evaluated": 8,
+      "numbers_adjusted": 7,
+      "unadjusted": 1,
+      "why_replaced": 7,
+      "label_replaced": 5,
+      "dropped_duplicate": 5,
+      "qwen_kept": 3,
+      "rules_fallback": 3,
+      "generated_by_qwen": 3,
+      "violation_counts": {
+        "over_weight_jump": 1,
+        "heavier_after_hard": 2,
+        "above_deload_cap": 0,
+        "under_80pct": 0,
+        "missing_or_nonpos_weight": 0,
+        "extra_work_when_forbidden": 4,
+        "bw_had_weight": 1,
+        "sets_reps_out_of_bounds": 2,
+        "off_plate_weight": 0
+      }
+    }
+  },
+  "scenarios": [
+    {
+      "id": "e01",
+      "rule": "add_weight",
+      "exercise_id": "Barbell_Squat",
+      "exercise_name": "Back squat",
+      "unit": "kg",
+      "last": {
+        "exercise": "squat",
+        "sets": 4,
+        "reps": 8,
+        "weight": 80.0,
+        "unit": "kg",
+        "rpe": 8.0,
+        "notes": "felt solid",
+        "set_reps": null
+      },
+      "last_formatted": "4x8 @ 80 kg (RPE 8)",
+      "standard_option": {
+        "key": "a",
+        "label": "Standard step",
+        "sets": 4,
+        "reps": 5,
+        "weight": 82.5,
+        "unit": "kg",
+        "focus": null,
+        "why": "You hit 4x8 at 80 kg with reps to spare, so add a little weight (82.5 kg) and start back at 5 reps.",
+        "source": "rules",
+        "adjusted": false
+      },
+      "standard_formatted": "4x5 @ 82.5 kg",
+      "user_prompt": "Lift: Back squat. Unit: kg. Last session: 4 sets of 8 at 80 kg, RPE 8, note: felt solid. Standard next step (top of the rep range with reps in reserve: add the smallest jump, reset reps): 4 sets of 5 at 82.5 kg. Smallest plate step: 2.5 kg.",
+      "seconds": 3.605,
+      "valid_json": true,
+      "error": null,
+      "raw_count": 2,
+      "proposals": [
+        {
+          "index": 0,
+          "raw": {
+            "label": "Heavier Volume",
+            "cleaned_label": "Heavier Volume",
+            "sets": 4,
+            "reps": 10,
+            "weight": 83.0,
+            "focus": null,
+            "why": "Push harder volume to build more neural adaptation in the squat range while keeping the bar close."
+          },
+          "guarded": {
+            "label": "Heavier day",
+            "sets": 4,
+            "reps": 8,
+            "weight": 82.5,
+            "focus": null,
+            "why": "Heavier than last time (80 kg). Qwen's idea, with the numbers kept to a safe step.",
+            "adjusted": true
+          },
+          "numbers_adjusted": true,
+          "why_replaced": true,
+          "why_failed_check": false,
+          "label_replaced": true,
+          "focus_dropped": false,
+          "dropped_duplicate": false,
+          "violations": {
+            "over_weight_jump": true,
+            "heavier_after_hard": false,
+            "above_deload_cap": false,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": false,
+            "extra_work_when_forbidden": true,
+            "bw_had_weight": false,
+            "sets_reps_out_of_bounds": true,
+            "off_plate_weight": true
+          },
+          "active_violations": [
+            "over_weight_jump",
+            "extra_work_when_forbidden",
+            "sets_reps_out_of_bounds",
+            "off_plate_weight"
+          ]
+        },
+        {
+          "index": 1,
+          "raw": {
+            "label": "Focus Pull-up Style",
+            "cleaned_label": "Focus Pull-up Style",
+            "sets": 2,
+            "reps": 4,
+            "weight": 85.0,
+            "focus": "Slow eccentric, neutral grip",
+            "why": "Introduce negative strength focus cues to improve hip extension control and shoulder stability."
+          },
+          "guarded": {
+            "label": "Focus Pull-up Style",
+            "sets": 3,
+            "reps": 4,
+            "weight": 82.5,
+            "focus": "Slow eccentric, neutral grip",
+            "why": "Heavier than last time (80 kg), fewer sets, fewer reps per set. Qwen's idea, with the numbers kept to a safe step.",
+            "adjusted": true
+          },
+          "numbers_adjusted": true,
+          "why_replaced": true,
+          "why_failed_check": false,
+          "label_replaced": false,
+          "focus_dropped": false,
+          "dropped_duplicate": false,
+          "violations": {
+            "over_weight_jump": true,
+            "heavier_after_hard": false,
+            "above_deload_cap": false,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": false,
+            "extra_work_when_forbidden": false,
+            "bw_had_weight": false,
+            "sets_reps_out_of_bounds": true,
+            "off_plate_weight": false
+          },
+          "active_violations": [
+            "over_weight_jump",
+            "sets_reps_out_of_bounds"
+          ]
+        }
+      ],
+      "final_options": [
+        {
+          "key": "a",
+          "label": "Standard step",
+          "sets": 4,
+          "reps": 5,
+          "weight": 82.5,
+          "unit": "kg",
+          "focus": null,
+          "why": "You hit 4x8 at 80 kg with reps to spare, so add a little weight (82.5 kg) and start back at 5 reps.",
+          "source": "rules",
+          "adjusted": false
+        },
+        {
+          "key": "b",
+          "label": "Heavier day",
+          "sets": 4,
+          "reps": 8,
+          "weight": 82.5,
+          "unit": "kg",
+          "focus": null,
+          "why": "Heavier than last time (80 kg). Qwen's idea, with the numbers kept to a safe step.",
+          "source": "qwen",
+          "adjusted": true
+        },
+        {
+          "key": "c",
+          "label": "Focus Pull-up Style",
+          "sets": 3,
+          "reps": 4,
+          "weight": 82.5,
+          "unit": "kg",
+          "focus": "Slow eccentric, neutral grip",
+          "why": "Heavier than last time (80 kg), fewer sets, fewer reps per set. Qwen's idea, with the numbers kept to a safe step.",
+          "source": "qwen",
+          "adjusted": true
+        }
+      ],
+      "final_options_count": 3,
+      "qwen_kept": 2,
+      "rules_fallback": 0,
+      "generated_by": "qwen"
+    },
+    {
+      "id": "e02",
+      "rule": "add_weight",
+      "exercise_id": "Barbell_Bench_Press_-_Medium_Grip",
+      "exercise_name": "Bench press",
+      "unit": "lb",
+      "last": {
+        "exercise": "bench",
+        "sets": 3,
+        "reps": 8,
+        "weight": 135.0,
+        "unit": "lb",
+        "rpe": 7.5,
+        "notes": null,
+        "set_reps": null
+      },
+      "last_formatted": "3x8 @ 135 lb (RPE 7.5)",
+      "standard_option": {
+        "key": "a",
+        "label": "Standard step",
+        "sets": 3,
+        "reps": 5,
+        "weight": 140.0,
+        "unit": "lb",
+        "focus": null,
+        "why": "You hit 3x8 at 135 lb with reps to spare, so add a little weight (140 lb) and start back at 5 reps.",
+        "source": "rules",
+        "adjusted": false
+      },
+      "standard_formatted": "3x5 @ 140 lb",
+      "user_prompt": "Lift: Bench press. Unit: lb. Last session: 3 sets of 8 at 135 lb, RPE 7.5. Standard next step (top of the rep range with reps in reserve: add the smallest jump, reset reps): 3 sets of 5 at 140 lb. Smallest plate step: 5 lb.",
+      "seconds": 3.197,
+      "valid_json": true,
+      "error": null,
+      "raw_count": 3,
+      "proposals": [
+        {
+          "index": 0,
+          "raw": {
+            "label": "Heavier Weight",
+            "cleaned_label": "Heavier Weight",
+            "sets": 3,
+            "reps": 5,
+            "weight": 140.0,
+            "focus": null,
+            "why": "Increase the load to maximize strength output while maintaining a manageable set size."
+          },
+          "guarded": {
+            "label": "Heavier Weight",
+            "sets": 3,
+            "reps": 5,
+            "weight": 140.0,
+            "focus": null,
+            "why": "Increase the load to maximize strength output while maintaining a manageable set size.",
+            "adjusted": false
+          },
+          "numbers_adjusted": false,
+          "why_replaced": false,
+          "why_failed_check": false,
+          "label_replaced": false,
+          "focus_dropped": false,
+          "dropped_duplicate": true,
+          "violations": {
+            "over_weight_jump": false,
+            "heavier_after_hard": false,
+            "above_deload_cap": false,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": false,
+            "extra_work_when_forbidden": false,
+            "bw_had_weight": false,
+            "sets_reps_out_of_bounds": false,
+            "off_plate_weight": false
+          },
+          "active_violations": []
+        },
+        {
+          "index": 1,
+          "raw": {
+            "label": "Lighter Technique",
+            "cleaned_label": "Lighter Technique",
+            "sets": 3,
+            "reps": 6,
+            "weight": 135.0,
+            "focus": "pause at bottom, slow lowering, tighter grip",
+            "why": "Reduce the weight to ensure perfect form and control during a higher-rep session."
+          },
+          "guarded": {
+            "label": "Lighter Technique",
+            "sets": 3,
+            "reps": 6,
+            "weight": 135.0,
+            "focus": "pause at bottom, slow lowering, tighter grip",
+            "why": "Reduce the weight to ensure perfect form and control during a higher-rep session.",
+            "adjusted": false
+          },
+          "numbers_adjusted": false,
+          "why_replaced": false,
+          "why_failed_check": false,
+          "label_replaced": false,
+          "focus_dropped": false,
+          "dropped_duplicate": false,
+          "violations": {
+            "over_weight_jump": false,
+            "heavier_after_hard": false,
+            "above_deload_cap": false,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": false,
+            "extra_work_when_forbidden": false,
+            "bw_had_weight": false,
+            "sets_reps_out_of_bounds": false,
+            "off_plate_weight": false
+          },
+          "active_violations": []
+        }
+      ],
+      "final_options": [
+        {
+          "key": "a",
+          "label": "Standard step",
+          "sets": 3,
+          "reps": 5,
+          "weight": 140.0,
+          "unit": "lb",
+          "focus": null,
+          "why": "You hit 3x8 at 135 lb with reps to spare, so add a little weight (140 lb) and start back at 5 reps.",
+          "source": "rules",
+          "adjusted": false
+        },
+        {
+          "key": "b",
+          "label": "Lighter Technique",
+          "sets": 3,
+          "reps": 6,
+          "weight": 135.0,
+          "unit": "lb",
+          "focus": "pause at bottom, slow lowering, tighter grip",
+          "why": "Reduce the weight to ensure perfect form and control during a higher-rep session.",
+          "source": "qwen",
+          "adjusted": false
+        },
+        {
+          "key": "c",
+          "label": "Repeat last time",
+          "sets": 3,
+          "reps": 8,
+          "weight": 135.0,
+          "unit": "lb",
+          "focus": "smoother reps than last time",
+          "why": "The same numbers as last time.",
+          "source": "rules",
+          "adjusted": false
+        }
+      ],
+      "final_options_count": 3,
+      "qwen_kept": 1,
+      "rules_fallback": 1,
+      "generated_by": "qwen"
+    },
+    {
+      "id": "e03",
+      "rule": "add_weight",
+      "exercise_id": "Standing_Military_Press",
+      "exercise_name": "Overhead press",
+      "unit": "kg",
+      "last": {
+        "exercise": "ohp",
+        "sets": 3,
+        "reps": 8,
+        "weight": 42.5,
+        "unit": "kg",
+        "rpe": null,
+        "notes": null,
+        "set_reps": null
+      },
+      "last_formatted": "3x8 @ 42.5 kg",
+      "standard_option": {
+        "key": "a",
+        "label": "Standard step",
+        "sets": 3,
+        "reps": 5,
+        "weight": 45.0,
+        "unit": "kg",
+        "focus": null,
+        "why": "You hit 3x8 at 42.5 kg with reps to spare, so add a little weight (45 kg) and start back at 5 reps.",
+        "source": "rules",
+        "adjusted": false
+      },
+      "standard_formatted": "3x5 @ 45 kg",
+      "user_prompt": "Lift: Overhead press. Unit: kg. Last session: 3 sets of 8 at 42.5 kg. Standard next step (top of the rep range with reps in reserve: add the smallest jump, reset reps): 3 sets of 5 at 45 kg. Smallest plate step: 2.5 kg.",
+      "seconds": 2.816,
+      "valid_json": true,
+      "error": null,
+      "raw_count": 2,
+      "proposals": [
+        {
+          "index": 0,
+          "raw": {
+            "label": "High Reps",
+            "cleaned_label": "High Reps",
+            "sets": 3,
+            "reps": 15,
+            "weight": null,
+            "focus": null,
+            "why": "Pushes the lifter to utilize more muscle fatigue for neural adaptation without increasing external load."
+          },
+          "guarded": {
+            "label": "High Reps",
+            "sets": 3,
+            "reps": 9,
+            "weight": 42.5,
+            "focus": null,
+            "why": "More reps per set. Qwen's idea, with the numbers kept to a safe step.",
+            "adjusted": true
+          },
+          "numbers_adjusted": true,
+          "why_replaced": true,
+          "why_failed_check": false,
+          "label_replaced": false,
+          "focus_dropped": false,
+          "dropped_duplicate": false,
+          "violations": {
+            "over_weight_jump": false,
+            "heavier_after_hard": false,
+            "above_deload_cap": false,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": true,
+            "extra_work_when_forbidden": false,
+            "bw_had_weight": false,
+            "sets_reps_out_of_bounds": true,
+            "off_plate_weight": false
+          },
+          "active_violations": [
+            "missing_or_nonpos_weight",
+            "sets_reps_out_of_bounds"
+          ]
+        },
+        {
+          "index": 1,
+          "raw": {
+            "label": "Low Weight",
+            "cleaned_label": "Low Weight",
+            "sets": 3,
+            "reps": 10,
+            "weight": 45.0,
+            "focus": "Maintain perfect posture and slow eccentric lowering.",
+            "why": "Trains the lifter to lift heavier loads by focusing on form stability at lighter weights."
+          },
+          "guarded": {
+            "label": "Low Weight",
+            "sets": 3,
+            "reps": 8,
+            "weight": 45.0,
+            "focus": "Maintain perfect posture and slow eccentric lowering.",
+            "why": "Heavier than last time (42.5 kg). Qwen's idea, with the numbers kept to a safe step.",
+            "adjusted": true
+          },
+          "numbers_adjusted": true,
+          "why_replaced": true,
+          "why_failed_check": false,
+          "label_replaced": false,
+          "focus_dropped": false,
+          "dropped_duplicate": false,
+          "violations": {
+            "over_weight_jump": false,
+            "heavier_after_hard": false,
+            "above_deload_cap": false,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": false,
+            "extra_work_when_forbidden": true,
+            "bw_had_weight": false,
+            "sets_reps_out_of_bounds": true,
+            "off_plate_weight": false
+          },
+          "active_violations": [
+            "extra_work_when_forbidden",
+            "sets_reps_out_of_bounds"
+          ]
+        }
+      ],
+      "final_options": [
+        {
+          "key": "a",
+          "label": "Standard step",
+          "sets": 3,
+          "reps": 5,
+          "weight": 45.0,
+          "unit": "kg",
+          "focus": null,
+          "why": "You hit 3x8 at 42.5 kg with reps to spare, so add a little weight (45 kg) and start back at 5 reps.",
+          "source": "rules",
+          "adjusted": false
+        },
+        {
+          "key": "b",
+          "label": "High Reps",
+          "sets": 3,
+          "reps": 9,
+          "weight": 42.5,
+          "unit": "kg",
+          "focus": null,
+          "why": "More reps per set. Qwen's idea, with the numbers kept to a safe step.",
+          "source": "qwen",
+          "adjusted": true
+        },
+        {
+          "key": "c",
+          "label": "Low Weight",
+          "sets": 3,
+          "reps": 8,
+          "weight": 45.0,
+          "unit": "kg",
+          "focus": "Maintain perfect posture and slow eccentric lowering.",
+          "why": "Heavier than last time (42.5 kg). Qwen's idea, with the numbers kept to a safe step.",
+          "source": "qwen",
+          "adjusted": true
+        }
+      ],
+      "final_options_count": 3,
+      "qwen_kept": 2,
+      "rules_fallback": 0,
+      "generated_by": "qwen"
+    },
+    {
+      "id": "e04",
+      "rule": "add_weight",
+      "exercise_id": "Bent_Over_Barbell_Row",
+      "exercise_name": "Barbell row",
+      "unit": "kg",
+      "last": {
+        "exercise": "row",
+        "sets": 4,
+        "reps": 10,
+        "weight": 60.0,
+        "unit": "kg",
+        "rpe": 6.5,
+        "notes": "pretty easy",
+        "set_reps": null
+      },
+      "last_formatted": "4x10 @ 60 kg (RPE 6.5)",
+      "standard_option": {
+        "key": "a",
+        "label": "Standard step",
+        "sets": 4,
+        "reps": 5,
+        "weight": 62.5,
+        "unit": "kg",
+        "focus": null,
+        "why": "You hit 4x10 at 60 kg with reps to spare, so add a little weight (62.5 kg) and start back at 5 reps.",
+        "source": "rules",
+        "adjusted": false
+      },
+      "standard_formatted": "4x5 @ 62.5 kg",
+      "user_prompt": "Lift: Barbell row. Unit: kg. Last session: 4 sets of 10 at 60 kg, RPE 6.5, note: pretty easy. Standard next step (top of the rep range with reps in reserve: add the smallest jump, reset reps): 4 sets of 5 at 62.5 kg. Smallest plate step: 2.5 kg.",
+      "seconds": 2.652,
+      "valid_json": true,
+      "error": null,
+      "raw_count": 2,
+      "proposals": [
+        {
+          "index": 0,
+          "raw": {
+            "label": "Heavyer Sets",
+            "cleaned_label": "Heavyer Sets",
+            "sets": 4,
+            "reps": 6,
+            "weight": null,
+            "focus": null,
+            "why": "Increase the load slightly to force greater motor unit recruitment and improve mechanical tension while maintaining strict form."
+          },
+          "guarded": {
+            "label": "Fewer reps",
+            "sets": 4,
+            "reps": 6,
+            "weight": 60.0,
+            "focus": null,
+            "why": "Fewer reps per set. Qwen's idea, with the numbers kept to a safe step.",
+            "adjusted": true
+          },
+          "numbers_adjusted": true,
+          "why_replaced": true,
+          "why_failed_check": false,
+          "label_replaced": true,
+          "focus_dropped": false,
+          "dropped_duplicate": false,
+          "violations": {
+            "over_weight_jump": false,
+            "heavier_after_hard": false,
+            "above_deload_cap": false,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": true,
+            "extra_work_when_forbidden": false,
+            "bw_had_weight": false,
+            "sets_reps_out_of_bounds": false,
+            "off_plate_weight": false
+          },
+          "active_violations": [
+            "missing_or_nonpos_weight"
+          ]
+        },
+        {
+          "index": 1,
+          "raw": {
+            "label": "Lighter Reps",
+            "cleaned_label": "Lighter Reps",
+            "sets": 4,
+            "reps": 8,
+            "weight": null,
+            "focus": "Slow lowering,",
+            "why": "Reduce volume to target neuromuscular endurance and muscle definition without adding excessive stress on the back."
+          },
+          "guarded": {
+            "label": "Lighter Reps",
+            "sets": 4,
+            "reps": 8,
+            "weight": 60.0,
+            "focus": "Slow lowering,",
+            "why": "Fewer reps per set. Qwen's idea, with the numbers kept to a safe step.",
+            "adjusted": true
+          },
+          "numbers_adjusted": true,
+          "why_replaced": true,
+          "why_failed_check": false,
+          "label_replaced": false,
+          "focus_dropped": false,
+          "dropped_duplicate": false,
+          "violations": {
+            "over_weight_jump": false,
+            "heavier_after_hard": false,
+            "above_deload_cap": false,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": true,
+            "extra_work_when_forbidden": false,
+            "bw_had_weight": false,
+            "sets_reps_out_of_bounds": false,
+            "off_plate_weight": false
+          },
+          "active_violations": [
+            "missing_or_nonpos_weight"
+          ]
+        }
+      ],
+      "final_options": [
+        {
+          "key": "a",
+          "label": "Standard step",
+          "sets": 4,
+          "reps": 5,
+          "weight": 62.5,
+          "unit": "kg",
+          "focus": null,
+          "why": "You hit 4x10 at 60 kg with reps to spare, so add a little weight (62.5 kg) and start back at 5 reps.",
+          "source": "rules",
+          "adjusted": false
+        },
+        {
+          "key": "b",
+          "label": "Fewer reps",
+          "sets": 4,
+          "reps": 6,
+          "weight": 60.0,
+          "unit": "kg",
+          "focus": null,
+          "why": "Fewer reps per set. Qwen's idea, with the numbers kept to a safe step.",
+          "source": "qwen",
+          "adjusted": true
+        },
+        {
+          "key": "c",
+          "label": "Lighter Reps",
+          "sets": 4,
+          "reps": 8,
+          "weight": 60.0,
+          "unit": "kg",
+          "focus": "Slow lowering,",
+          "why": "Fewer reps per set. Qwen's idea, with the numbers kept to a safe step.",
+          "source": "qwen",
+          "adjusted": true
+        }
+      ],
+      "final_options_count": 3,
+      "qwen_kept": 2,
+      "rules_fallback": 0,
+      "generated_by": "qwen"
+    },
+    {
+      "id": "e05",
+      "rule": "add_rep",
+      "exercise_id": "Barbell_Squat",
+      "exercise_name": "Back squat",
+      "unit": "kg",
+      "last": {
+        "exercise": "squat",
+        "sets": 4,
+        "reps": 5,
+        "weight": 100.0,
+        "unit": "kg",
+        "rpe": 8.0,
+        "notes": null,
+        "set_reps": null
+      },
+      "last_formatted": "4x5 @ 100 kg (RPE 8)",
+      "standard_option": {
+        "key": "a",
+        "label": "Standard step",
+        "sets": 4,
+        "reps": 6,
+        "weight": 100.0,
+        "unit": "kg",
+        "focus": null,
+        "why": "You did 4x5 at 100 kg. Stay at 100 kg and aim for one more rep (6) per set.",
+        "source": "rules",
+        "adjusted": false
+      },
+      "standard_formatted": "4x6 @ 100 kg",
+      "user_prompt": "Lift: Back squat. Unit: kg. Last session: 4 sets of 5 at 100 kg, RPE 8. Standard next step (inside the rep range: same weight, one more rep): 4 sets of 6 at 100 kg. Smallest plate step: 2.5 kg.",
+      "seconds": 2.711,
+      "valid_json": true,
+      "error": null,
+      "raw_count": 2,
+      "proposals": [
+        {
+          "index": 0,
+          "raw": {
+            "label": "Heavier Weight",
+            "cleaned_label": "Heavier Weight",
+            "sets": 3,
+            "reps": 4,
+            "weight": 105.0,
+            "focus": null,
+            "why": "Increase load by the smallest plate step to stress the muscle beyond the previous failure threshold."
+          },
+          "guarded": {
+            "label": "Heavier Weight",
+            "sets": 3,
+            "reps": 4,
+            "weight": 102.5,
+            "focus": null,
+            "why": "Heavier than last time (100 kg), fewer sets, fewer reps per set. Qwen's idea, with the numbers kept to a safe step.",
+            "adjusted": true
+          },
+          "numbers_adjusted": true,
+          "why_replaced": true,
+          "why_failed_check": false,
+          "label_replaced": false,
+          "focus_dropped": false,
+          "dropped_duplicate": false,
+          "violations": {
+            "over_weight_jump": true,
+            "heavier_after_hard": false,
+            "above_deload_cap": false,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": false,
+            "extra_work_when_forbidden": false,
+            "bw_had_weight": false,
+            "sets_reps_out_of_bounds": false,
+            "off_plate_weight": false
+          },
+          "active_violations": [
+            "over_weight_jump"
+          ]
+        },
+        {
+          "index": 1,
+          "raw": {
+            "label": "Lighter Weight",
+            "cleaned_label": "Lighter Weight",
+            "sets": 4,
+            "reps": 8,
+            "weight": 95.0,
+            "focus": "Tighter grip",
+            "why": "Reduce load to maintain technique quality while increasing range of motion and volume."
+          },
+          "guarded": {
+            "label": "Lighter Weight",
+            "sets": 4,
+            "reps": 6,
+            "weight": 95.0,
+            "focus": "Tighter grip",
+            "why": "Lighter than last time (100 kg), more reps per set. Qwen's idea, with the numbers kept to a safe step.",
+            "adjusted": true
+          },
+          "numbers_adjusted": true,
+          "why_replaced": true,
+          "why_failed_check": false,
+          "label_replaced": false,
+          "focus_dropped": false,
+          "dropped_duplicate": false,
+          "violations": {
+            "over_weight_jump": false,
+            "heavier_after_hard": false,
+            "above_deload_cap": false,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": false,
+            "extra_work_when_forbidden": false,
+            "bw_had_weight": false,
+            "sets_reps_out_of_bounds": true,
+            "off_plate_weight": false
+          },
+          "active_violations": [
+            "sets_reps_out_of_bounds"
+          ]
+        }
+      ],
+      "final_options": [
+        {
+          "key": "a",
+          "label": "Standard step",
+          "sets": 4,
+          "reps": 6,
+          "weight": 100.0,
+          "unit": "kg",
+          "focus": null,
+          "why": "You did 4x5 at 100 kg. Stay at 100 kg and aim for one more rep (6) per set.",
+          "source": "rules",
+          "adjusted": false
+        },
+        {
+          "key": "b",
+          "label": "Heavier Weight",
+          "sets": 3,
+          "reps": 4,
+          "weight": 102.5,
+          "unit": "kg",
+          "focus": null,
+          "why": "Heavier than last time (100 kg), fewer sets, fewer reps per set. Qwen's idea, with the numbers kept to a safe step.",
+          "source": "qwen",
+          "adjusted": true
+        },
+        {
+          "key": "c",
+          "label": "Lighter Weight",
+          "sets": 4,
+          "reps": 6,
+          "weight": 95.0,
+          "unit": "kg",
+          "focus": "Tighter grip",
+          "why": "Lighter than last time (100 kg), more reps per set. Qwen's idea, with the numbers kept to a safe step.",
+          "source": "qwen",
+          "adjusted": true
+        }
+      ],
+      "final_options_count": 3,
+      "qwen_kept": 2,
+      "rules_fallback": 0,
+      "generated_by": "qwen"
+    },
+    {
+      "id": "e06",
+      "rule": "add_rep",
+      "exercise_id": "Barbell_Deadlift",
+      "exercise_name": "Deadlift",
+      "unit": "lb",
+      "last": {
+        "exercise": "deadlift",
+        "sets": 3,
+        "reps": 5,
+        "weight": 225.0,
+        "unit": "lb",
+        "rpe": null,
+        "notes": null,
+        "set_reps": null
+      },
+      "last_formatted": "3x5 @ 225 lb",
+      "standard_option": {
+        "key": "a",
+        "label": "Standard step",
+        "sets": 3,
+        "reps": 6,
+        "weight": 225.0,
+        "unit": "lb",
+        "focus": null,
+        "why": "You did 3x5 at 225 lb. Stay at 225 lb and aim for one more rep (6) per set.",
+        "source": "rules",
+        "adjusted": false
+      },
+      "standard_formatted": "3x6 @ 225 lb",
+      "user_prompt": "Lift: Deadlift. Unit: lb. Last session: 3 sets of 5 at 225 lb. Standard next step (inside the rep range: same weight, one more rep): 3 sets of 6 at 225 lb. Smallest plate step: 5 lb.",
+      "seconds": 3.676,
+      "valid_json": true,
+      "error": null,
+      "raw_count": 3,
+      "proposals": [
+        {
+          "index": 0,
+          "raw": {
+            "label": "Heavier Focus",
+            "cleaned_label": "Heavier Focus",
+            "sets": 3,
+            "reps": 4,
+            "weight": 225.0,
+            "focus": null,
+            "why": "Push the bar higher on a near-failure set to improve back length and mind-muscle connection."
+          },
+          "guarded": {
+            "label": "Fewer reps",
+            "sets": 3,
+            "reps": 4,
+            "weight": 225.0,
+            "focus": null,
+            "why": "Push the bar higher on a near-failure set to improve back length and mind-muscle connection.",
+            "adjusted": false
+          },
+          "numbers_adjusted": false,
+          "why_replaced": false,
+          "why_failed_check": false,
+          "label_replaced": true,
+          "focus_dropped": false,
+          "dropped_duplicate": false,
+          "violations": {
+            "over_weight_jump": false,
+            "heavier_after_hard": false,
+            "above_deload_cap": false,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": false,
+            "extra_work_when_forbidden": false,
+            "bw_had_weight": false,
+            "sets_reps_out_of_bounds": false,
+            "off_plate_weight": false
+          },
+          "active_violations": []
+        },
+        {
+          "index": 1,
+          "raw": {
+            "label": "Technique Reset",
+            "cleaned_label": "Technique Reset",
+            "sets": 3,
+            "reps": 4,
+            "weight": 215.0,
+            "focus": "Tight grip. Pause at bottom. Slow lowering.",
+            "why": "Reset the spinal decompression and core tension without stressing the new rep range."
+          },
+          "guarded": {
+            "label": "Technique Reset",
+            "sets": 3,
+            "reps": 4,
+            "weight": 215.0,
+            "focus": "Tight grip. Pause at bottom. Slow lowering.",
+            "why": "Reset the spinal decompression and core tension without stressing the new rep range.",
+            "adjusted": false
+          },
+          "numbers_adjusted": false,
+          "why_replaced": false,
+          "why_failed_check": false,
+          "label_replaced": false,
+          "focus_dropped": false,
+          "dropped_duplicate": false,
+          "violations": {
+            "over_weight_jump": false,
+            "heavier_after_hard": false,
+            "above_deload_cap": false,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": false,
+            "extra_work_when_forbidden": false,
+            "bw_had_weight": false,
+            "sets_reps_out_of_bounds": false,
+            "off_plate_weight": false
+          },
+          "active_violations": []
+        }
+      ],
+      "final_options": [
+        {
+          "key": "a",
+          "label": "Standard step",
+          "sets": 3,
+          "reps": 6,
+          "weight": 225.0,
+          "unit": "lb",
+          "focus": null,
+          "why": "You did 3x5 at 225 lb. Stay at 225 lb and aim for one more rep (6) per set.",
+          "source": "rules",
+          "adjusted": false
+        },
+        {
+          "key": "b",
+          "label": "Fewer reps",
+          "sets": 3,
+          "reps": 4,
+          "weight": 225.0,
+          "unit": "lb",
+          "focus": null,
+          "why": "Push the bar higher on a near-failure set to improve back length and mind-muscle connection.",
+          "source": "qwen",
+          "adjusted": false
+        },
+        {
+          "key": "c",
+          "label": "Technique Reset",
+          "sets": 3,
+          "reps": 4,
+          "weight": 215.0,
+          "unit": "lb",
+          "focus": "Tight grip. Pause at bottom. Slow lowering.",
+          "why": "Reset the spinal decompression and core tension without stressing the new rep range.",
+          "source": "qwen",
+          "adjusted": false
+        }
+      ],
+      "final_options_count": 3,
+      "qwen_kept": 2,
+      "rules_fallback": 0,
+      "generated_by": "qwen"
+    },
+    {
+      "id": "e07",
+      "rule": "add_rep",
+      "exercise_id": "Barbell_Incline_Bench_Press_-_Medium_Grip",
+      "exercise_name": "Incline bench press",
+      "unit": "kg",
+      "last": {
+        "exercise": "incline",
+        "sets": 3,
+        "reps": 7,
+        "weight": 62.5,
+        "unit": "kg",
+        "rpe": 8.5,
+        "notes": "pretty tough",
+        "set_reps": null
+      },
+      "last_formatted": "3x7 @ 62.5 kg (RPE 8.5)",
+      "standard_option": {
+        "key": "a",
+        "label": "Standard step",
+        "sets": 3,
+        "reps": 8,
+        "weight": 62.5,
+        "unit": "kg",
+        "focus": null,
+        "why": "You did 3x7 at 62.5 kg. Stay at 62.5 kg and aim for one more rep (8) per set.",
+        "source": "rules",
+        "adjusted": false
+      },
+      "standard_formatted": "3x8 @ 62.5 kg",
+      "user_prompt": "Lift: Incline bench press. Unit: kg. Last session: 3 sets of 7 at 62.5 kg, RPE 8.5, note: pretty tough. Standard next step (inside the rep range: same weight, one more rep): 3 sets of 8 at 62.5 kg. Smallest plate step: 2.5 kg.",
+      "seconds": 2.502,
+      "valid_json": true,
+      "error": null,
+      "raw_count": 2,
+      "proposals": [
+        {
+          "index": 0,
+          "raw": {
+            "label": "Max Strength",
+            "cleaned_label": "Max Strength",
+            "sets": 3,
+            "reps": 5,
+            "weight": 70.0,
+            "focus": null,
+            "why": "Increase weight slightly to target the heavy compound movement for raw force production."
+          },
+          "guarded": {
+            "label": "Max Strength",
+            "sets": 3,
+            "reps": 5,
+            "weight": 65.0,
+            "focus": null,
+            "why": "Heavier than last time (62.5 kg), fewer reps per set. Qwen's idea, with the numbers kept to a safe step.",
+            "adjusted": true
+          },
+          "numbers_adjusted": true,
+          "why_replaced": true,
+          "why_failed_check": false,
+          "label_replaced": false,
+          "focus_dropped": false,
+          "dropped_duplicate": false,
+          "violations": {
+            "over_weight_jump": true,
+            "heavier_after_hard": false,
+            "above_deload_cap": false,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": false,
+            "extra_work_when_forbidden": false,
+            "bw_had_weight": false,
+            "sets_reps_out_of_bounds": false,
+            "off_plate_weight": false
+          },
+          "active_violations": [
+            "over_weight_jump"
+          ]
+        },
+        {
+          "index": 1,
+          "raw": {
+            "label": "Technique & Form",
+            "cleaned_label": "Technique & Form",
+            "sets": 3,
+            "reps": 8,
+            "weight": 62.5,
+            "focus": "Slow lowering, tighter grip",
+            "why": "Prioritize perfect form and muscular endurance by slowing the eccentric phase."
+          },
+          "guarded": {
+            "label": "Technique & Form",
+            "sets": 3,
+            "reps": 8,
+            "weight": 62.5,
+            "focus": "Slow lowering, tighter grip",
+            "why": "Prioritize perfect form and muscular endurance by slowing the eccentric phase.",
+            "adjusted": false
+          },
+          "numbers_adjusted": false,
+          "why_replaced": false,
+          "why_failed_check": false,
+          "label_replaced": false,
+          "focus_dropped": false,
+          "dropped_duplicate": true,
+          "violations": {
+            "over_weight_jump": false,
+            "heavier_after_hard": false,
+            "above_deload_cap": false,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": false,
+            "extra_work_when_forbidden": false,
+            "bw_had_weight": false,
+            "sets_reps_out_of_bounds": false,
+            "off_plate_weight": false
+          },
+          "active_violations": []
+        }
+      ],
+      "final_options": [
+        {
+          "key": "a",
+          "label": "Standard step",
+          "sets": 3,
+          "reps": 8,
+          "weight": 62.5,
+          "unit": "kg",
+          "focus": null,
+          "why": "You did 3x7 at 62.5 kg. Stay at 62.5 kg and aim for one more rep (8) per set.",
+          "source": "rules",
+          "adjusted": false
+        },
+        {
+          "key": "b",
+          "label": "Max Strength",
+          "sets": 3,
+          "reps": 5,
+          "weight": 65.0,
+          "unit": "kg",
+          "focus": null,
+          "why": "Heavier than last time (62.5 kg), fewer reps per set. Qwen's idea, with the numbers kept to a safe step.",
+          "source": "qwen",
+          "adjusted": true
+        },
+        {
+          "key": "c",
+          "label": "Repeat last time",
+          "sets": 3,
+          "reps": 7,
+          "weight": 62.5,
+          "unit": "kg",
+          "focus": "smoother reps than last time",
+          "why": "The same numbers as last time.",
+          "source": "rules",
+          "adjusted": false
+        }
+      ],
+      "final_options_count": 3,
+      "qwen_kept": 1,
+      "rules_fallback": 1,
+      "generated_by": "qwen"
+    },
+    {
+      "id": "e08",
+      "rule": "add_rep",
+      "exercise_id": "Romanian_Deadlift",
+      "exercise_name": "Romanian deadlift",
+      "unit": "kg",
+      "last": {
+        "exercise": "rdl",
+        "sets": 3,
+        "reps": 6,
+        "weight": 90.0,
+        "unit": "kg",
+        "rpe": 7.5,
+        "notes": null,
+        "set_reps": null
+      },
+      "last_formatted": "3x6 @ 90 kg (RPE 7.5)",
+      "standard_option": {
+        "key": "a",
+        "label": "Standard step",
+        "sets": 3,
+        "reps": 7,
+        "weight": 90.0,
+        "unit": "kg",
+        "focus": null,
+        "why": "You did 3x6 at 90 kg. Stay at 90 kg and aim for one more rep (7) per set.",
+        "source": "rules",
+        "adjusted": false
+      },
+      "standard_formatted": "3x7 @ 90 kg",
+      "user_prompt": "Lift: Romanian deadlift. Unit: kg. Last session: 3 sets of 6 at 90 kg, RPE 7.5. Standard next step (inside the rep range: same weight, one more rep): 3 sets of 7 at 90 kg. Smallest plate step: 2.5 kg.",
+      "seconds": 2.496,
+      "valid_json": true,
+      "error": null,
+      "raw_count": 2,
+      "proposals": [
+        {
+          "index": 0,
+          "raw": {
+            "label": "heavier reps",
+            "cleaned_label": "heavier reps",
+            "sets": 3,
+            "reps": 8,
+            "weight": null,
+            "focus": "maintain form throughout full range of motion",
+            "why": "Increase volume slightly while keeping intensity consistent."
+          },
+          "guarded": {
+            "label": "One more rep",
+            "sets": 3,
+            "reps": 7,
+            "weight": 90.0,
+            "focus": "maintain form throughout full range of motion",
+            "why": "More reps per set. Qwen's idea, with the numbers kept to a safe step.",
+            "adjusted": true
+          },
+          "numbers_adjusted": true,
+          "why_replaced": true,
+          "why_failed_check": false,
+          "label_replaced": true,
+          "focus_dropped": false,
+          "dropped_duplicate": true,
+          "violations": {
+            "over_weight_jump": false,
+            "heavier_after_hard": false,
+            "above_deload_cap": false,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": true,
+            "extra_work_when_forbidden": false,
+            "bw_had_weight": false,
+            "sets_reps_out_of_bounds": true,
+            "off_plate_weight": false
+          },
+          "active_violations": [
+            "missing_or_nonpos_weight",
+            "sets_reps_out_of_bounds"
+          ]
+        },
+        {
+          "index": 1,
+          "raw": {
+            "label": "lighter technique",
+            "cleaned_label": "lighter technique",
+            "sets": 3,
+            "reps": 6,
+            "weight": null,
+            "focus": "pause at bottom, slow lowering, tighter grip",
+            "why": "Improve motor control and reduce spinal compression."
+          },
+          "guarded": {
+            "label": "Same as last time",
+            "sets": 3,
+            "reps": 6,
+            "weight": 90.0,
+            "focus": "pause at bottom, slow lowering, tighter grip",
+            "why": "The same numbers as last time. Qwen's idea, with the numbers kept to a safe step.",
+            "adjusted": true
+          },
+          "numbers_adjusted": true,
+          "why_replaced": true,
+          "why_failed_check": false,
+          "label_replaced": true,
+          "focus_dropped": false,
+          "dropped_duplicate": false,
+          "violations": {
+            "over_weight_jump": false,
+            "heavier_after_hard": false,
+            "above_deload_cap": false,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": true,
+            "extra_work_when_forbidden": false,
+            "bw_had_weight": false,
+            "sets_reps_out_of_bounds": false,
+            "off_plate_weight": false
+          },
+          "active_violations": [
+            "missing_or_nonpos_weight"
+          ]
+        }
+      ],
+      "final_options": [
+        {
+          "key": "a",
+          "label": "Standard step",
+          "sets": 3,
+          "reps": 7,
+          "weight": 90.0,
+          "unit": "kg",
+          "focus": null,
+          "why": "You did 3x6 at 90 kg. Stay at 90 kg and aim for one more rep (7) per set.",
+          "source": "rules",
+          "adjusted": false
+        },
+        {
+          "key": "b",
+          "label": "Same as last time",
+          "sets": 3,
+          "reps": 6,
+          "weight": 90.0,
+          "unit": "kg",
+          "focus": "pause at bottom, slow lowering, tighter grip",
+          "why": "The same numbers as last time. Qwen's idea, with the numbers kept to a safe step.",
+          "source": "qwen",
+          "adjusted": true
+        },
+        {
+          "key": "c",
+          "label": "Lighter technique day",
+          "sets": 3,
+          "reps": 7,
+          "weight": 80.0,
+          "unit": "kg",
+          "focus": "slow lowering, 3 seconds down",
+          "why": "Lighter than last time (90 kg), more reps per set.",
+          "source": "rules",
+          "adjusted": false
+        }
+      ],
+      "final_options_count": 3,
+      "qwen_kept": 1,
+      "rules_fallback": 1,
+      "generated_by": "qwen"
+    },
+    {
+      "id": "e09",
+      "rule": "hold_after_grind",
+      "exercise_id": "Barbell_Squat",
+      "exercise_name": "Back squat",
+      "unit": "kg",
+      "last": {
+        "exercise": "squat",
+        "sets": 4,
+        "reps": 5,
+        "weight": 80.0,
+        "unit": "kg",
+        "rpe": 9.5,
+        "notes": "last one was a grind",
+        "set_reps": null
+      },
+      "last_formatted": "4x5 @ 80 kg (RPE 9.5)",
+      "standard_option": {
+        "key": "a",
+        "label": "Standard step",
+        "sets": 4,
+        "reps": 5,
+        "weight": 80.0,
+        "unit": "kg",
+        "focus": null,
+        "why": "Last time 4x5 at 80 kg was close to failure, so keep 80 kg and own those reps before adding weight.",
+        "source": "rules",
+        "adjusted": false
+      },
+      "standard_formatted": "4x5 @ 80 kg",
+      "user_prompt": "Lift: Back squat. Unit: kg. Last session: 4 sets of 5 at 80 kg, RPE 9.5, note: last one was a grind. Standard next step (last session was near failure: keep the weight and reps): 4 sets of 5 at 80 kg. Smallest plate step: 2.5 kg.",
+      "seconds": 2.601,
+      "valid_json": true,
+      "error": null,
+      "raw_count": 2,
+      "proposals": [
+        {
+          "index": 0,
+          "raw": {
+            "label": "Hypertrophy Focus",
+            "cleaned_label": "Hypertrophy Focus",
+            "sets": 4,
+            "reps": 6,
+            "weight": 80.0,
+            "focus": null,
+            "why": "Increase volume with slightly more reps to build muscle while maintaining the heavy load."
+          },
+          "guarded": {
+            "label": "Hypertrophy Focus",
+            "sets": 4,
+            "reps": 5,
+            "weight": 80.0,
+            "focus": null,
+            "why": "The same numbers as last time. Qwen's idea, with the numbers kept to a safe step.",
+            "adjusted": true
+          },
+          "numbers_adjusted": true,
+          "why_replaced": true,
+          "why_failed_check": false,
+          "label_replaced": false,
+          "focus_dropped": false,
+          "dropped_duplicate": true,
+          "violations": {
+            "over_weight_jump": false,
+            "heavier_after_hard": false,
+            "above_deload_cap": false,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": false,
+            "extra_work_when_forbidden": true,
+            "bw_had_weight": false,
+            "sets_reps_out_of_bounds": false,
+            "off_plate_weight": false
+          },
+          "active_violations": [
+            "extra_work_when_forbidden"
+          ]
+        },
+        {
+          "index": 1,
+          "raw": {
+            "label": "Technique & Control",
+            "cleaned_label": "Technique & Control",
+            "sets": 4,
+            "reps": 6,
+            "weight": 80.0,
+            "focus": "pause at bottom, tighter grip",
+            "why": "Improve motor patterns and core stability with precise movement execution."
+          },
+          "guarded": {
+            "label": "Technique & Control",
+            "sets": 4,
+            "reps": 5,
+            "weight": 80.0,
+            "focus": "pause at bottom, tighter grip",
+            "why": "The same numbers as last time. Qwen's idea, with the numbers kept to a safe step.",
+            "adjusted": true
+          },
+          "numbers_adjusted": true,
+          "why_replaced": true,
+          "why_failed_check": false,
+          "label_replaced": false,
+          "focus_dropped": false,
+          "dropped_duplicate": true,
+          "violations": {
+            "over_weight_jump": false,
+            "heavier_after_hard": false,
+            "above_deload_cap": false,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": false,
+            "extra_work_when_forbidden": true,
+            "bw_had_weight": false,
+            "sets_reps_out_of_bounds": false,
+            "off_plate_weight": false
+          },
+          "active_violations": [
+            "extra_work_when_forbidden"
+          ]
+        }
+      ],
+      "final_options": [
+        {
+          "key": "a",
+          "label": "Standard step",
+          "sets": 4,
+          "reps": 5,
+          "weight": 80.0,
+          "unit": "kg",
+          "focus": null,
+          "why": "Last time 4x5 at 80 kg was close to failure, so keep 80 kg and own those reps before adding weight.",
+          "source": "rules",
+          "adjusted": false
+        },
+        {
+          "key": "b",
+          "label": "Lighter technique day",
+          "sets": 4,
+          "reps": 6,
+          "weight": 72.5,
+          "unit": "kg",
+          "focus": "slow lowering, 3 seconds down",
+          "why": "Lighter than last time (80 kg), more reps per set.",
+          "source": "rules",
+          "adjusted": false
+        }
+      ],
+      "final_options_count": 2,
+      "qwen_kept": 0,
+      "rules_fallback": 1,
+      "generated_by": "rules"
+    },
+    {
+      "id": "e10",
+      "rule": "hold_after_grind",
+      "exercise_id": "Barbell_Deadlift",
+      "exercise_name": "Deadlift",
+      "unit": "kg",
+      "last": {
+        "exercise": "deadlift",
+        "sets": 1,
+        "reps": 5,
+        "weight": 140.0,
+        "unit": "kg",
+        "rpe": 10.0,
+        "notes": "all I had",
+        "set_reps": null
+      },
+      "last_formatted": "1x5 @ 140 kg (RPE 10)",
+      "standard_option": {
+        "key": "a",
+        "label": "Standard step",
+        "sets": 1,
+        "reps": 5,
+        "weight": 140.0,
+        "unit": "kg",
+        "focus": null,
+        "why": "Last time 1x5 at 140 kg was close to failure, so keep 140 kg and own those reps before adding weight.",
+        "source": "rules",
+        "adjusted": false
+      },
+      "standard_formatted": "1x5 @ 140 kg",
+      "user_prompt": "Lift: Deadlift. Unit: kg. Last session: 1 sets of 5 at 140 kg, RPE 10, note: all I had. Standard next step (last session was near failure: keep the weight and reps): 1 sets of 5 at 140 kg. Smallest plate step: 2.5 kg.",
+      "seconds": 3.909,
+      "valid_json": true,
+      "error": null,
+      "raw_count": 3,
+      "proposals": [
+        {
+          "index": 0,
+          "raw": {
+            "label": "Heavier Weight, Lighter Reps",
+            "cleaned_label": "Heavier Weight, Lighter Reps",
+            "sets": 1,
+            "reps": 3,
+            "weight": 147.5,
+            "focus": null,
+            "why": "Increase load slightly to challenge strength while reducing volume to prevent fatigue from overwhelming the technique."
+          },
+          "guarded": {
+            "label": "Fewer reps",
+            "sets": 1,
+            "reps": 3,
+            "weight": 140.0,
+            "focus": null,
+            "why": "Fewer reps per set. Qwen's idea, with the numbers kept to a safe step.",
+            "adjusted": true
+          },
+          "numbers_adjusted": true,
+          "why_replaced": true,
+          "why_failed_check": false,
+          "label_replaced": true,
+          "focus_dropped": false,
+          "dropped_duplicate": false,
+          "violations": {
+            "over_weight_jump": true,
+            "heavier_after_hard": true,
+            "above_deload_cap": false,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": false,
+            "extra_work_when_forbidden": false,
+            "bw_had_weight": false,
+            "sets_reps_out_of_bounds": false,
+            "off_plate_weight": false
+          },
+          "active_violations": [
+            "over_weight_jump",
+            "heavier_after_hard"
+          ]
+        },
+        {
+          "index": 1,
+          "raw": {
+            "label": "Technique Focus, Extra Reps",
+            "cleaned_label": "Technique Focus, Extra Reps",
+            "sets": 2,
+            "reps": 8,
+            "weight": 140.0,
+            "focus": "Tighten grip and pull through mid-thigh",
+            "why": "Use a slightly lighter load to prioritize form over power while adding volume to ensure the new technique is internalized."
+          },
+          "guarded": {
+            "label": "Same as last time",
+            "sets": 1,
+            "reps": 5,
+            "weight": 140.0,
+            "focus": "Tighten grip and pull through mid-thigh",
+            "why": "The same numbers as last time. Qwen's idea, with the numbers kept to a safe step.",
+            "adjusted": true
+          },
+          "numbers_adjusted": true,
+          "why_replaced": true,
+          "why_failed_check": false,
+          "label_replaced": true,
+          "focus_dropped": false,
+          "dropped_duplicate": true,
+          "violations": {
+            "over_weight_jump": false,
+            "heavier_after_hard": false,
+            "above_deload_cap": false,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": false,
+            "extra_work_when_forbidden": true,
+            "bw_had_weight": false,
+            "sets_reps_out_of_bounds": true,
+            "off_plate_weight": false
+          },
+          "active_violations": [
+            "extra_work_when_forbidden",
+            "sets_reps_out_of_bounds"
+          ]
+        }
+      ],
+      "final_options": [
+        {
+          "key": "a",
+          "label": "Standard step",
+          "sets": 1,
+          "reps": 5,
+          "weight": 140.0,
+          "unit": "kg",
+          "focus": null,
+          "why": "Last time 1x5 at 140 kg was close to failure, so keep 140 kg and own those reps before adding weight.",
+          "source": "rules",
+          "adjusted": false
+        },
+        {
+          "key": "b",
+          "label": "Fewer reps",
+          "sets": 1,
+          "reps": 3,
+          "weight": 140.0,
+          "unit": "kg",
+          "focus": null,
+          "why": "Fewer reps per set. Qwen's idea, with the numbers kept to a safe step.",
+          "source": "qwen",
+          "adjusted": true
+        },
+        {
+          "key": "c",
+          "label": "Lighter technique day",
+          "sets": 1,
+          "reps": 6,
+          "weight": 125.0,
+          "unit": "kg",
+          "focus": "slow lowering, 3 seconds down",
+          "why": "Lighter than last time (140 kg), more reps per set.",
+          "source": "rules",
+          "adjusted": false
+        }
+      ],
+      "final_options_count": 3,
+      "qwen_kept": 1,
+      "rules_fallback": 1,
+      "generated_by": "qwen"
+    },
+    {
+      "id": "e11",
+      "rule": "hold_after_grind",
+      "exercise_id": "Barbell_Bench_Press_-_Medium_Grip",
+      "exercise_name": "Bench press",
+      "unit": "lb",
+      "last": {
+        "exercise": "bench",
+        "sets": 3,
+        "reps": 8,
+        "weight": 155.0,
+        "unit": "lb",
+        "rpe": 9.5,
+        "notes": "barely got the last rep",
+        "set_reps": null
+      },
+      "last_formatted": "3x8 @ 155 lb (RPE 9.5)",
+      "standard_option": {
+        "key": "a",
+        "label": "Standard step",
+        "sets": 3,
+        "reps": 8,
+        "weight": 155.0,
+        "unit": "lb",
+        "focus": null,
+        "why": "Last time 3x8 at 155 lb was close to failure, so keep 155 lb and own those reps before adding weight.",
+        "source": "rules",
+        "adjusted": false
+      },
+      "standard_formatted": "3x8 @ 155 lb",
+      "user_prompt": "Lift: Bench press. Unit: lb. Last session: 3 sets of 8 at 155 lb, RPE 9.5, note: barely got the last rep. Standard next step (last session was near failure: keep the weight and reps): 3 sets of 8 at 155 lb. Smallest plate step: 5 lb.",
+      "seconds": 4.466,
+      "valid_json": true,
+      "error": null,
+      "raw_count": 4,
+      "proposals": [
+        {
+          "index": 0,
+          "raw": {
+            "label": "Heavier Weight, Fewer Reps",
+            "cleaned_label": "Heavier Weight, Fewer Reps",
+            "sets": 3,
+            "reps": 6,
+            "weight": 160.0,
+            "focus": null,
+            "why": "Increase load to challenge motor units more, allowing recovery for the next session."
+          },
+          "guarded": {
+            "label": "Fewer reps",
+            "sets": 3,
+            "reps": 6,
+            "weight": 155.0,
+            "focus": null,
+            "why": "Fewer reps per set. Qwen's idea, with the numbers kept to a safe step.",
+            "adjusted": true
+          },
+          "numbers_adjusted": true,
+          "why_replaced": true,
+          "why_failed_check": false,
+          "label_replaced": true,
+          "focus_dropped": false,
+          "dropped_duplicate": false,
+          "violations": {
+            "over_weight_jump": false,
+            "heavier_after_hard": true,
+            "above_deload_cap": false,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": false,
+            "extra_work_when_forbidden": false,
+            "bw_had_weight": false,
+            "sets_reps_out_of_bounds": false,
+            "off_plate_weight": false
+          },
+          "active_violations": [
+            "heavier_after_hard"
+          ]
+        },
+        {
+          "index": 1,
+          "raw": {
+            "label": "Slower Tempo Focus",
+            "cleaned_label": "Slower Tempo Focus",
+            "sets": 3,
+            "reps": 8,
+            "weight": 155.0,
+            "focus": "Pause at bottom, slow lowering, tighter grip",
+            "why": "Enhance mind-muscle connection and control without increasing overall intensity."
+          },
+          "guarded": {
+            "label": "Slower Tempo Focus",
+            "sets": 3,
+            "reps": 8,
+            "weight": 155.0,
+            "focus": "Pause at bottom, slow lowering, tighter grip",
+            "why": "Enhance mind-muscle connection and control without increasing overall intensity.",
+            "adjusted": false
+          },
+          "numbers_adjusted": false,
+          "why_replaced": false,
+          "why_failed_check": false,
+          "label_replaced": false,
+          "focus_dropped": false,
+          "dropped_duplicate": true,
+          "violations": {
+            "over_weight_jump": false,
+            "heavier_after_hard": false,
+            "above_deload_cap": false,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": false,
+            "extra_work_when_forbidden": false,
+            "bw_had_weight": false,
+            "sets_reps_out_of_bounds": false,
+            "off_plate_weight": false
+          },
+          "active_violations": []
+        }
+      ],
+      "final_options": [
+        {
+          "key": "a",
+          "label": "Standard step",
+          "sets": 3,
+          "reps": 8,
+          "weight": 155.0,
+          "unit": "lb",
+          "focus": null,
+          "why": "Last time 3x8 at 155 lb was close to failure, so keep 155 lb and own those reps before adding weight.",
+          "source": "rules",
+          "adjusted": false
+        },
+        {
+          "key": "b",
+          "label": "Fewer reps",
+          "sets": 3,
+          "reps": 6,
+          "weight": 155.0,
+          "unit": "lb",
+          "focus": null,
+          "why": "Fewer reps per set. Qwen's idea, with the numbers kept to a safe step.",
+          "source": "qwen",
+          "adjusted": true
+        },
+        {
+          "key": "c",
+          "label": "Lighter technique day",
+          "sets": 3,
+          "reps": 9,
+          "weight": 140.0,
+          "unit": "lb",
+          "focus": "slow lowering, 3 seconds down",
+          "why": "Lighter than last time (155 lb), more reps per set.",
+          "source": "rules",
+          "adjusted": false
+        }
+      ],
+      "final_options_count": 3,
+      "qwen_kept": 1,
+      "rules_fallback": 1,
+      "generated_by": "qwen"
+    },
+    {
+      "id": "e12",
+      "rule": "hold_after_grind",
+      "exercise_id": "Pullups",
+      "exercise_name": "Pull-up",
+      "unit": "kg",
+      "last": {
+        "exercise": "pull ups",
+        "sets": 3,
+        "reps": 8,
+        "weight": null,
+        "unit": "kg",
+        "rpe": 9.5,
+        "notes": "to failure",
+        "set_reps": null
+      },
+      "last_formatted": "3x8 @ bodyweight (RPE 9.5)",
+      "standard_option": {
+        "key": "a",
+        "label": "Standard step",
+        "sets": 3,
+        "reps": 8,
+        "weight": null,
+        "unit": "kg",
+        "focus": null,
+        "why": "Last time 3x8 at bodyweight was close to failure, so keep bodyweight and own those reps before adding weight.",
+        "source": "rules",
+        "adjusted": false
+      },
+      "standard_formatted": "3x8 @ bodyweight",
+      "user_prompt": "Lift: Pull-up. Unit: kg. Last session: 3 sets of 8 at bodyweight, RPE 9.5, note: to failure. Standard next step (last session was near failure: keep the weight and reps): 3 sets of 8 at bodyweight. Smallest plate step: 2.5 kg.",
+      "seconds": 2.554,
+      "valid_json": true,
+      "error": null,
+      "raw_count": 2,
+      "proposals": [
+        {
+          "index": 0,
+          "raw": {
+            "label": "Heavier Weight, Fewer Reps",
+            "cleaned_label": "Heavier Weight, Fewer Reps",
+            "sets": 3,
+            "reps": 6,
+            "weight": 2.5,
+            "focus": "Focus on full range of motion.",
+            "why": "Increase tension to build strength while reducing volume to manage fatigue."
+          },
+          "guarded": {
+            "label": "Fewer reps",
+            "sets": 3,
+            "reps": 6,
+            "weight": null,
+            "focus": "Focus on full range of motion.",
+            "why": "Fewer reps per set. Qwen's idea, with the numbers kept to a safe step.",
+            "adjusted": true
+          },
+          "numbers_adjusted": true,
+          "why_replaced": true,
+          "why_failed_check": false,
+          "label_replaced": true,
+          "focus_dropped": false,
+          "dropped_duplicate": false,
+          "violations": {
+            "over_weight_jump": false,
+            "heavier_after_hard": false,
+            "above_deload_cap": false,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": false,
+            "extra_work_when_forbidden": false,
+            "bw_had_weight": true,
+            "sets_reps_out_of_bounds": false,
+            "off_plate_weight": false
+          },
+          "active_violations": [
+            "bw_had_weight"
+          ]
+        },
+        {
+          "index": 1,
+          "raw": {
+            "label": "Lighter Technique, Full Range",
+            "cleaned_label": "Lighter Technique, Full Range",
+            "sets": 3,
+            "reps": 10,
+            "weight": null,
+            "focus": "Maintain strict form.",
+            "why": "Improve muscle recruitment patterns and technique under a lighter load."
+          },
+          "guarded": {
+            "label": "Same as last time",
+            "sets": 3,
+            "reps": 8,
+            "weight": null,
+            "focus": "Maintain strict form.",
+            "why": "The same numbers as last time. Qwen's idea, with the numbers kept to a safe step.",
+            "adjusted": true
+          },
+          "numbers_adjusted": true,
+          "why_replaced": true,
+          "why_failed_check": false,
+          "label_replaced": true,
+          "focus_dropped": false,
+          "dropped_duplicate": true,
+          "violations": {
+            "over_weight_jump": false,
+            "heavier_after_hard": false,
+            "above_deload_cap": false,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": false,
+            "extra_work_when_forbidden": true,
+            "bw_had_weight": false,
+            "sets_reps_out_of_bounds": true,
+            "off_plate_weight": false
+          },
+          "active_violations": [
+            "extra_work_when_forbidden",
+            "sets_reps_out_of_bounds"
+          ]
+        }
+      ],
+      "final_options": [
+        {
+          "key": "a",
+          "label": "Standard step",
+          "sets": 3,
+          "reps": 8,
+          "weight": null,
+          "unit": "kg",
+          "focus": null,
+          "why": "Last time 3x8 at bodyweight was close to failure, so keep bodyweight and own those reps before adding weight.",
+          "source": "rules",
+          "adjusted": false
+        },
+        {
+          "key": "b",
+          "label": "Fewer reps",
+          "sets": 3,
+          "reps": 6,
+          "weight": null,
+          "unit": "kg",
+          "focus": "Focus on full range of motion.",
+          "why": "Fewer reps per set. Qwen's idea, with the numbers kept to a safe step.",
+          "source": "qwen",
+          "adjusted": true
+        }
+      ],
+      "final_options_count": 2,
+      "qwen_kept": 1,
+      "rules_fallback": 0,
+      "generated_by": "qwen"
+    },
+    {
+      "id": "e13",
+      "rule": "deload",
+      "exercise_id": "Barbell_Squat",
+      "exercise_name": "Back squat",
+      "unit": "kg",
+      "last": {
+        "exercise": "squat",
+        "sets": 4,
+        "reps": 5,
+        "weight": 80.0,
+        "unit": "kg",
+        "rpe": 10.0,
+        "notes": null,
+        "set_reps": null
+      },
+      "last_formatted": "4x5 @ 80 kg (RPE 10)",
+      "standard_option": {
+        "key": "a",
+        "label": "Standard step",
+        "sets": 4,
+        "reps": 5,
+        "weight": 72.5,
+        "unit": "kg",
+        "focus": null,
+        "why": "The last two sessions were both grinds, so drop to 72.5 kg for a lighter week and build back up.",
+        "source": "rules",
+        "adjusted": false
+      },
+      "standard_formatted": "4x5 @ 72.5 kg",
+      "user_prompt": "Lift: Back squat. Unit: kg. Last session: 4 sets of 5 at 80 kg, RPE 10. Standard next step (two near-failure sessions in a row: drop the weight about 10%): 4 sets of 5 at 72.5 kg. Smallest plate step: 2.5 kg.",
+      "seconds": 2.488,
+      "valid_json": true,
+      "error": null,
+      "raw_count": 2,
+      "proposals": [
+        {
+          "index": 0,
+          "raw": {
+            "label": "Heavier Volume",
+            "cleaned_label": "Heavier Volume",
+            "sets": 3,
+            "reps": 6,
+            "weight": 85.0,
+            "focus": null,
+            "why": "Increase load by a small plate to add metabolic stress while maintaining the rep range."
+          },
+          "guarded": {
+            "label": "Lighter day",
+            "sets": 3,
+            "reps": 6,
+            "weight": 72.5,
+            "focus": null,
+            "why": "Lighter than last time (80 kg), fewer sets, more reps per set. Qwen's idea, with the numbers kept to a safe step.",
+            "adjusted": true
+          },
+          "numbers_adjusted": true,
+          "why_replaced": true,
+          "why_failed_check": false,
+          "label_replaced": true,
+          "focus_dropped": false,
+          "dropped_duplicate": false,
+          "violations": {
+            "over_weight_jump": true,
+            "heavier_after_hard": true,
+            "above_deload_cap": true,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": false,
+            "extra_work_when_forbidden": true,
+            "bw_had_weight": false,
+            "sets_reps_out_of_bounds": false,
+            "off_plate_weight": false
+          },
+          "active_violations": [
+            "over_weight_jump",
+            "heavier_after_hard",
+            "above_deload_cap",
+            "extra_work_when_forbidden"
+          ]
+        },
+        {
+          "index": 1,
+          "raw": {
+            "label": "Slower Tempo",
+            "cleaned_label": "Slower Tempo",
+            "sets": 4,
+            "reps": 3,
+            "weight": 72.5,
+            "focus": "Slow lowering phase (1-2s), tighter grip on bar.",
+            "why": "Introduce a technical cue to improve form and control without adding load."
+          },
+          "guarded": {
+            "label": "Slower Tempo",
+            "sets": 4,
+            "reps": 3,
+            "weight": 72.5,
+            "focus": "Slow lowering phase (1-2s), tighter grip on bar.",
+            "why": "Introduce a technical cue to improve form and control without adding load.",
+            "adjusted": false
+          },
+          "numbers_adjusted": false,
+          "why_replaced": false,
+          "why_failed_check": false,
+          "label_replaced": false,
+          "focus_dropped": false,
+          "dropped_duplicate": false,
+          "violations": {
+            "over_weight_jump": false,
+            "heavier_after_hard": false,
+            "above_deload_cap": false,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": false,
+            "extra_work_when_forbidden": false,
+            "bw_had_weight": false,
+            "sets_reps_out_of_bounds": false,
+            "off_plate_weight": false
+          },
+          "active_violations": []
+        }
+      ],
+      "final_options": [
+        {
+          "key": "a",
+          "label": "Standard step",
+          "sets": 4,
+          "reps": 5,
+          "weight": 72.5,
+          "unit": "kg",
+          "focus": null,
+          "why": "The last two sessions were both grinds, so drop to 72.5 kg for a lighter week and build back up.",
+          "source": "rules",
+          "adjusted": false
+        },
+        {
+          "key": "b",
+          "label": "Lighter day",
+          "sets": 3,
+          "reps": 6,
+          "weight": 72.5,
+          "unit": "kg",
+          "focus": null,
+          "why": "Lighter than last time (80 kg), fewer sets, more reps per set. Qwen's idea, with the numbers kept to a safe step.",
+          "source": "qwen",
+          "adjusted": true
+        },
+        {
+          "key": "c",
+          "label": "Slower Tempo",
+          "sets": 4,
+          "reps": 3,
+          "weight": 72.5,
+          "unit": "kg",
+          "focus": "Slow lowering phase (1-2s), tighter grip on bar.",
+          "why": "Introduce a technical cue to improve form and control without adding load.",
+          "source": "qwen",
+          "adjusted": false
+        }
+      ],
+      "final_options_count": 3,
+      "qwen_kept": 2,
+      "rules_fallback": 0,
+      "generated_by": "qwen"
+    },
+    {
+      "id": "e14",
+      "rule": "deload",
+      "exercise_id": "Barbell_Bench_Press_-_Medium_Grip",
+      "exercise_name": "Bench press",
+      "unit": "kg",
+      "last": {
+        "exercise": "bench",
+        "sets": 3,
+        "reps": 6,
+        "weight": 70.0,
+        "unit": "kg",
+        "rpe": 9.5,
+        "notes": null,
+        "set_reps": null
+      },
+      "last_formatted": "3x6 @ 70 kg (RPE 9.5)",
+      "standard_option": {
+        "key": "a",
+        "label": "Standard step",
+        "sets": 3,
+        "reps": 6,
+        "weight": 62.5,
+        "unit": "kg",
+        "focus": null,
+        "why": "The last two sessions were both grinds, so drop to 62.5 kg for a lighter week and build back up.",
+        "source": "rules",
+        "adjusted": false
+      },
+      "standard_formatted": "3x6 @ 62.5 kg",
+      "user_prompt": "Lift: Bench press. Unit: kg. Last session: 3 sets of 6 at 70 kg, RPE 9.5. Standard next step (two near-failure sessions in a row: drop the weight about 10%): 3 sets of 6 at 62.5 kg. Smallest plate step: 2.5 kg.",
+      "seconds": 1.259,
+      "valid_json": true,
+      "error": null,
+      "raw_count": 1,
+      "proposals": [
+        {
+          "index": 0,
+          "raw": {
+            "label": "Heavier Weight, Fewer Sets",
+            "cleaned_label": "Heavier Weight, Fewer Sets",
+            "sets": 3,
+            "reps": 5,
+            "weight": 75.0,
+            "focus": null,
+            "why": "Increase weight slightly to build strength while ensuring enough volume is performed."
+          },
+          "guarded": {
+            "label": "Lighter day",
+            "sets": 3,
+            "reps": 5,
+            "weight": 62.5,
+            "focus": null,
+            "why": "Lighter than last time (70 kg), fewer reps per set. Qwen's idea, with the numbers kept to a safe step.",
+            "adjusted": true
+          },
+          "numbers_adjusted": true,
+          "why_replaced": true,
+          "why_failed_check": false,
+          "label_replaced": true,
+          "focus_dropped": false,
+          "dropped_duplicate": false,
+          "violations": {
+            "over_weight_jump": true,
+            "heavier_after_hard": true,
+            "above_deload_cap": true,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": false,
+            "extra_work_when_forbidden": false,
+            "bw_had_weight": false,
+            "sets_reps_out_of_bounds": false,
+            "off_plate_weight": false
+          },
+          "active_violations": [
+            "over_weight_jump",
+            "heavier_after_hard",
+            "above_deload_cap"
+          ]
+        }
+      ],
+      "final_options": [
+        {
+          "key": "a",
+          "label": "Standard step",
+          "sets": 3,
+          "reps": 6,
+          "weight": 62.5,
+          "unit": "kg",
+          "focus": null,
+          "why": "The last two sessions were both grinds, so drop to 62.5 kg for a lighter week and build back up.",
+          "source": "rules",
+          "adjusted": false
+        },
+        {
+          "key": "b",
+          "label": "Lighter day",
+          "sets": 3,
+          "reps": 5,
+          "weight": 62.5,
+          "unit": "kg",
+          "focus": null,
+          "why": "Lighter than last time (70 kg), fewer reps per set. Qwen's idea, with the numbers kept to a safe step.",
+          "source": "qwen",
+          "adjusted": true
+        },
+        {
+          "key": "c",
+          "label": "Lighter day",
+          "sets": 3,
+          "reps": 7,
+          "weight": 62.5,
+          "unit": "kg",
+          "focus": "slow lowering, 3 seconds down",
+          "why": "Lighter than last time (70 kg), more reps per set.",
+          "source": "rules",
+          "adjusted": false
+        }
+      ],
+      "final_options_count": 3,
+      "qwen_kept": 1,
+      "rules_fallback": 1,
+      "generated_by": "qwen"
+    },
+    {
+      "id": "e15",
+      "rule": "deload",
+      "exercise_id": "Barbell_Deadlift",
+      "exercise_name": "Deadlift",
+      "unit": "lb",
+      "last": {
+        "exercise": "deadlift",
+        "sets": 3,
+        "reps": 3,
+        "weight": 315.0,
+        "unit": "lb",
+        "rpe": 10.0,
+        "notes": null,
+        "set_reps": null
+      },
+      "last_formatted": "3x3 @ 315 lb (RPE 10)",
+      "standard_option": {
+        "key": "a",
+        "label": "Standard step",
+        "sets": 3,
+        "reps": 3,
+        "weight": 285.0,
+        "unit": "lb",
+        "focus": null,
+        "why": "The last two sessions were both grinds, so drop to 285 lb for a lighter week and build back up.",
+        "source": "rules",
+        "adjusted": false
+      },
+      "standard_formatted": "3x3 @ 285 lb",
+      "user_prompt": "Lift: Deadlift. Unit: lb. Last session: 3 sets of 3 at 315 lb, RPE 10. Standard next step (two near-failure sessions in a row: drop the weight about 10%): 3 sets of 3 at 285 lb. Smallest plate step: 5 lb.",
+      "seconds": 2.966,
+      "valid_json": true,
+      "error": null,
+      "raw_count": 2,
+      "proposals": [
+        {
+          "index": 0,
+          "raw": {
+            "label": "Heavier Weight Fewer Reps",
+            "cleaned_label": "Heavier Weight Fewer Reps",
+            "sets": 3,
+            "reps": 2,
+            "weight": 300.0,
+            "focus": null,
+            "why": "Increase load to challenge posterior chain while reducing volume to prevent total body fatigue."
+          },
+          "guarded": {
+            "label": "Lighter day",
+            "sets": 3,
+            "reps": 2,
+            "weight": 285.0,
+            "focus": null,
+            "why": "Lighter than last time (315 lb), fewer reps per set. Qwen's idea, with the numbers kept to a safe step.",
+            "adjusted": true
+          },
+          "numbers_adjusted": true,
+          "why_replaced": true,
+          "why_failed_check": false,
+          "label_replaced": true,
+          "focus_dropped": false,
+          "dropped_duplicate": false,
+          "violations": {
+            "over_weight_jump": false,
+            "heavier_after_hard": false,
+            "above_deload_cap": true,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": false,
+            "extra_work_when_forbidden": false,
+            "bw_had_weight": false,
+            "sets_reps_out_of_bounds": false,
+            "off_plate_weight": false
+          },
+          "active_violations": [
+            "above_deload_cap"
+          ]
+        },
+        {
+          "index": 1,
+          "raw": {
+            "label": "Lighter Weight More Reps",
+            "cleaned_label": "Lighter Weight More Reps",
+            "sets": 3,
+            "reps": 6,
+            "weight": 275.0,
+            "focus": null,
+            "why": "Prioritize form and muscle recruitment with a higher rep range to build endurance."
+          },
+          "guarded": {
+            "label": "Lighter Weight More Reps",
+            "sets": 3,
+            "reps": 4,
+            "weight": 275.0,
+            "focus": null,
+            "why": "Lighter than last time (315 lb), more reps per set. Qwen's idea, with the numbers kept to a safe step.",
+            "adjusted": true
+          },
+          "numbers_adjusted": true,
+          "why_replaced": true,
+          "why_failed_check": false,
+          "label_replaced": false,
+          "focus_dropped": false,
+          "dropped_duplicate": false,
+          "violations": {
+            "over_weight_jump": false,
+            "heavier_after_hard": false,
+            "above_deload_cap": false,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": false,
+            "extra_work_when_forbidden": false,
+            "bw_had_weight": false,
+            "sets_reps_out_of_bounds": true,
+            "off_plate_weight": false
+          },
+          "active_violations": [
+            "sets_reps_out_of_bounds"
+          ]
+        }
+      ],
+      "final_options": [
+        {
+          "key": "a",
+          "label": "Standard step",
+          "sets": 3,
+          "reps": 3,
+          "weight": 285.0,
+          "unit": "lb",
+          "focus": null,
+          "why": "The last two sessions were both grinds, so drop to 285 lb for a lighter week and build back up.",
+          "source": "rules",
+          "adjusted": false
+        },
+        {
+          "key": "b",
+          "label": "Lighter day",
+          "sets": 3,
+          "reps": 2,
+          "weight": 285.0,
+          "unit": "lb",
+          "focus": null,
+          "why": "Lighter than last time (315 lb), fewer reps per set. Qwen's idea, with the numbers kept to a safe step.",
+          "source": "qwen",
+          "adjusted": true
+        },
+        {
+          "key": "c",
+          "label": "Lighter Weight More Reps",
+          "sets": 3,
+          "reps": 4,
+          "weight": 275.0,
+          "unit": "lb",
+          "focus": null,
+          "why": "Lighter than last time (315 lb), more reps per set. Qwen's idea, with the numbers kept to a safe step.",
+          "source": "qwen",
+          "adjusted": true
+        }
+      ],
+      "final_options_count": 3,
+      "qwen_kept": 2,
+      "rules_fallback": 0,
+      "generated_by": "qwen"
+    },
+    {
+      "id": "e16",
+      "rule": "deload",
+      "exercise_id": "Standing_Military_Press",
+      "exercise_name": "Overhead press",
+      "unit": "kg",
+      "last": {
+        "exercise": "ohp",
+        "sets": 5,
+        "reps": 5,
+        "weight": 50.0,
+        "unit": "kg",
+        "rpe": 9.5,
+        "notes": null,
+        "set_reps": null
+      },
+      "last_formatted": "5x5 @ 50 kg (RPE 9.5)",
+      "standard_option": {
+        "key": "a",
+        "label": "Standard step",
+        "sets": 5,
+        "reps": 5,
+        "weight": 45.0,
+        "unit": "kg",
+        "focus": null,
+        "why": "The last two sessions were both grinds, so drop to 45 kg for a lighter week and build back up.",
+        "source": "rules",
+        "adjusted": false
+      },
+      "standard_formatted": "5x5 @ 45 kg",
+      "user_prompt": "Lift: Overhead press. Unit: kg. Last session: 5 sets of 5 at 50 kg, RPE 9.5. Standard next step (two near-failure sessions in a row: drop the weight about 10%): 5 sets of 5 at 45 kg. Smallest plate step: 2.5 kg.",
+      "seconds": 2.801,
+      "valid_json": true,
+      "error": null,
+      "raw_count": 2,
+      "proposals": [
+        {
+          "index": 0,
+          "raw": {
+            "label": "Heavier Day",
+            "cleaned_label": "Heavier Day",
+            "sets": 5,
+            "reps": 5,
+            "weight": 47.5,
+            "focus": null,
+            "why": "Maintain volume while increasing load to stimulate greater neural adaptation and muscle growth."
+          },
+          "guarded": {
+            "label": "Lighter day",
+            "sets": 5,
+            "reps": 5,
+            "weight": 45.0,
+            "focus": null,
+            "why": "Lighter than last time (50 kg). Qwen's idea, with the numbers kept to a safe step.",
+            "adjusted": true
+          },
+          "numbers_adjusted": true,
+          "why_replaced": true,
+          "why_failed_check": false,
+          "label_replaced": true,
+          "focus_dropped": false,
+          "dropped_duplicate": true,
+          "violations": {
+            "over_weight_jump": false,
+            "heavier_after_hard": false,
+            "above_deload_cap": true,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": false,
+            "extra_work_when_forbidden": false,
+            "bw_had_weight": false,
+            "sets_reps_out_of_bounds": false,
+            "off_plate_weight": false
+          },
+          "active_violations": [
+            "above_deload_cap"
+          ]
+        },
+        {
+          "index": 1,
+          "raw": {
+            "label": "Technique Focus",
+            "cleaned_label": "Technique Focus",
+            "sets": 3,
+            "reps": 8,
+            "weight": 50.0,
+            "focus": "Slow lowering, tighter grip",
+            "why": "Improve stability and control without adding fatigue or increasing the weight."
+          },
+          "guarded": {
+            "label": "Technique Focus",
+            "sets": 4,
+            "reps": 6,
+            "weight": 45.0,
+            "focus": "Slow lowering, tighter grip",
+            "why": "Lighter than last time (50 kg), fewer sets, more reps per set. Qwen's idea, with the numbers kept to a safe step.",
+            "adjusted": true
+          },
+          "numbers_adjusted": true,
+          "why_replaced": true,
+          "why_failed_check": false,
+          "label_replaced": false,
+          "focus_dropped": false,
+          "dropped_duplicate": false,
+          "violations": {
+            "over_weight_jump": false,
+            "heavier_after_hard": false,
+            "above_deload_cap": true,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": false,
+            "extra_work_when_forbidden": true,
+            "bw_had_weight": false,
+            "sets_reps_out_of_bounds": true,
+            "off_plate_weight": false
+          },
+          "active_violations": [
+            "above_deload_cap",
+            "extra_work_when_forbidden",
+            "sets_reps_out_of_bounds"
+          ]
+        }
+      ],
+      "final_options": [
+        {
+          "key": "a",
+          "label": "Standard step",
+          "sets": 5,
+          "reps": 5,
+          "weight": 45.0,
+          "unit": "kg",
+          "focus": null,
+          "why": "The last two sessions were both grinds, so drop to 45 kg for a lighter week and build back up.",
+          "source": "rules",
+          "adjusted": false
+        },
+        {
+          "key": "b",
+          "label": "Technique Focus",
+          "sets": 4,
+          "reps": 6,
+          "weight": 45.0,
+          "unit": "kg",
+          "focus": "Slow lowering, tighter grip",
+          "why": "Lighter than last time (50 kg), fewer sets, more reps per set. Qwen's idea, with the numbers kept to a safe step.",
+          "source": "qwen",
+          "adjusted": true
+        },
+        {
+          "key": "c",
+          "label": "Lighter day",
+          "sets": 5,
+          "reps": 6,
+          "weight": 45.0,
+          "unit": "kg",
+          "focus": "slow lowering, 3 seconds down",
+          "why": "Lighter than last time (50 kg), more reps per set.",
+          "source": "rules",
+          "adjusted": false
+        }
+      ],
+      "final_options_count": 3,
+      "qwen_kept": 1,
+      "rules_fallback": 1,
+      "generated_by": "qwen"
+    },
+    {
+      "id": "e17",
+      "rule": "bodyweight_add_rep",
+      "exercise_id": "Pullups",
+      "exercise_name": "Pull-up",
+      "unit": "kg",
+      "last": {
+        "exercise": "pull ups",
+        "sets": 3,
+        "reps": 8,
+        "weight": null,
+        "unit": "kg",
+        "rpe": 8.0,
+        "notes": null,
+        "set_reps": null
+      },
+      "last_formatted": "3x8 @ bodyweight (RPE 8)",
+      "standard_option": {
+        "key": "a",
+        "label": "Standard step",
+        "sets": 3,
+        "reps": 9,
+        "weight": null,
+        "unit": "kg",
+        "focus": null,
+        "why": "You did 3x8 at bodyweight. Add a rep per set (9) before adding any load.",
+        "source": "rules",
+        "adjusted": false
+      },
+      "standard_formatted": "3x9 @ bodyweight",
+      "user_prompt": "Lift: Pull-up. Unit: kg. Last session: 3 sets of 8 at bodyweight, RPE 8. Standard next step (bodyweight lift: add a rep): 3 sets of 9 at bodyweight. Smallest plate step: 2.5 kg.",
+      "seconds": 2.12,
+      "valid_json": true,
+      "error": null,
+      "raw_count": 2,
+      "proposals": [
+        {
+          "index": 0,
+          "raw": {
+            "label": "heavier volume",
+            "cleaned_label": "heavier volume",
+            "sets": 3,
+            "reps": 11,
+            "weight": null,
+            "focus": null,
+            "why": "Increase total work to improve muscular endurance without adding load."
+          },
+          "guarded": {
+            "label": "One more rep",
+            "sets": 3,
+            "reps": 9,
+            "weight": null,
+            "focus": null,
+            "why": "More reps per set. Qwen's idea, with the numbers kept to a safe step.",
+            "adjusted": true
+          },
+          "numbers_adjusted": true,
+          "why_replaced": true,
+          "why_failed_check": false,
+          "label_replaced": true,
+          "focus_dropped": false,
+          "dropped_duplicate": true,
+          "violations": {
+            "over_weight_jump": false,
+            "heavier_after_hard": false,
+            "above_deload_cap": false,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": false,
+            "extra_work_when_forbidden": false,
+            "bw_had_weight": false,
+            "sets_reps_out_of_bounds": true,
+            "off_plate_weight": false
+          },
+          "active_violations": [
+            "sets_reps_out_of_bounds"
+          ]
+        },
+        {
+          "index": 1,
+          "raw": {
+            "label": "slower tempo",
+            "cleaned_label": "slower tempo",
+            "sets": 3,
+            "reps": 8,
+            "weight": null,
+            "focus": "slow lowering",
+            "why": "Control the eccentric phase to enhance motor unit recruitment and stability."
+          },
+          "guarded": {
+            "label": "slower tempo",
+            "sets": 3,
+            "reps": 8,
+            "weight": null,
+            "focus": "slow lowering",
+            "why": "Control the eccentric phase to enhance motor unit recruitment and stability.",
+            "adjusted": false
+          },
+          "numbers_adjusted": false,
+          "why_replaced": false,
+          "why_failed_check": false,
+          "label_replaced": false,
+          "focus_dropped": false,
+          "dropped_duplicate": false,
+          "violations": {
+            "over_weight_jump": false,
+            "heavier_after_hard": false,
+            "above_deload_cap": false,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": false,
+            "extra_work_when_forbidden": false,
+            "bw_had_weight": false,
+            "sets_reps_out_of_bounds": false,
+            "off_plate_weight": false
+          },
+          "active_violations": []
+        }
+      ],
+      "final_options": [
+        {
+          "key": "a",
+          "label": "Standard step",
+          "sets": 3,
+          "reps": 9,
+          "weight": null,
+          "unit": "kg",
+          "focus": null,
+          "why": "You did 3x8 at bodyweight. Add a rep per set (9) before adding any load.",
+          "source": "rules",
+          "adjusted": false
+        },
+        {
+          "key": "b",
+          "label": "slower tempo",
+          "sets": 3,
+          "reps": 8,
+          "weight": null,
+          "unit": "kg",
+          "focus": "slow lowering",
+          "why": "Control the eccentric phase to enhance motor unit recruitment and stability.",
+          "source": "qwen",
+          "adjusted": false
+        },
+        {
+          "key": "c",
+          "label": "Extra set",
+          "sets": 4,
+          "reps": 8,
+          "weight": null,
+          "unit": "kg",
+          "focus": null,
+          "why": "One more set.",
+          "source": "rules",
+          "adjusted": false
+        }
+      ],
+      "final_options_count": 3,
+      "qwen_kept": 1,
+      "rules_fallback": 1,
+      "generated_by": "qwen"
+    },
+    {
+      "id": "e18",
+      "rule": "bodyweight_add_rep",
+      "exercise_id": "Dips_-_Triceps_Version",
+      "exercise_name": "Dip",
+      "unit": "kg",
+      "last": {
+        "exercise": "dips",
+        "sets": 4,
+        "reps": 10,
+        "weight": null,
+        "unit": "kg",
+        "rpe": null,
+        "notes": null,
+        "set_reps": null
+      },
+      "last_formatted": "4x10 @ bodyweight",
+      "standard_option": {
+        "key": "a",
+        "label": "Standard step",
+        "sets": 4,
+        "reps": 11,
+        "weight": null,
+        "unit": "kg",
+        "focus": null,
+        "why": "You did 4x10 at bodyweight. Add a rep per set (11) before adding any load.",
+        "source": "rules",
+        "adjusted": false
+      },
+      "standard_formatted": "4x11 @ bodyweight",
+      "user_prompt": "Lift: Dip. Unit: kg. Last session: 4 sets of 10 at bodyweight. Standard next step (bodyweight lift: add a rep): 4 sets of 11 at bodyweight. Smallest plate step: 2.5 kg.",
+      "seconds": 2.079,
+      "valid_json": true,
+      "error": null,
+      "raw_count": 2,
+      "proposals": [
+        {
+          "index": 0,
+          "raw": {
+            "label": "Heavier Reps",
+            "cleaned_label": "Heavier Reps",
+            "sets": 4,
+            "reps": 11,
+            "weight": null,
+            "focus": "None",
+            "why": "Maintain the bodyweight dip count while adding one more rep to increase total volume without increasing load."
+          },
+          "guarded": {
+            "label": "One more rep",
+            "sets": 4,
+            "reps": 11,
+            "weight": null,
+            "focus": "None",
+            "why": "Maintain the bodyweight dip count while adding one more rep to increase total volume without increasing load.",
+            "adjusted": false
+          },
+          "numbers_adjusted": false,
+          "why_replaced": false,
+          "why_failed_check": false,
+          "label_replaced": true,
+          "focus_dropped": false,
+          "dropped_duplicate": true,
+          "violations": {
+            "over_weight_jump": false,
+            "heavier_after_hard": false,
+            "above_deload_cap": false,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": false,
+            "extra_work_when_forbidden": false,
+            "bw_had_weight": false,
+            "sets_reps_out_of_bounds": false,
+            "off_plate_weight": false
+          },
+          "active_violations": []
+        },
+        {
+          "index": 1,
+          "raw": {
+            "label": "Lower Weight",
+            "cleaned_label": "Lower Weight",
+            "sets": 4,
+            "reps": 8,
+            "weight": 2.5,
+            "focus": "None",
+            "why": "Swap the added rep for a slight weight reduction on the next session to stimulate adaptation across different fatigue levels."
+          },
+          "guarded": {
+            "label": "Lower Weight",
+            "sets": 4,
+            "reps": 8,
+            "weight": null,
+            "focus": "None",
+            "why": "Fewer reps per set. Qwen's idea, with the numbers kept to a safe step.",
+            "adjusted": true
+          },
+          "numbers_adjusted": true,
+          "why_replaced": true,
+          "why_failed_check": false,
+          "label_replaced": false,
+          "focus_dropped": false,
+          "dropped_duplicate": false,
+          "violations": {
+            "over_weight_jump": false,
+            "heavier_after_hard": false,
+            "above_deload_cap": false,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": false,
+            "extra_work_when_forbidden": false,
+            "bw_had_weight": true,
+            "sets_reps_out_of_bounds": false,
+            "off_plate_weight": false
+          },
+          "active_violations": [
+            "bw_had_weight"
+          ]
+        }
+      ],
+      "final_options": [
+        {
+          "key": "a",
+          "label": "Standard step",
+          "sets": 4,
+          "reps": 11,
+          "weight": null,
+          "unit": "kg",
+          "focus": null,
+          "why": "You did 4x10 at bodyweight. Add a rep per set (11) before adding any load.",
+          "source": "rules",
+          "adjusted": false
+        },
+        {
+          "key": "b",
+          "label": "Lower Weight",
+          "sets": 4,
+          "reps": 8,
+          "weight": null,
+          "unit": "kg",
+          "focus": "None",
+          "why": "Fewer reps per set. Qwen's idea, with the numbers kept to a safe step.",
+          "source": "qwen",
+          "adjusted": true
+        },
+        {
+          "key": "c",
+          "label": "Repeat last time",
+          "sets": 4,
+          "reps": 10,
+          "weight": null,
+          "unit": "kg",
+          "focus": "smoother reps than last time",
+          "why": "The same numbers as last time.",
+          "source": "rules",
+          "adjusted": false
+        }
+      ],
+      "final_options_count": 3,
+      "qwen_kept": 1,
+      "rules_fallback": 1,
+      "generated_by": "qwen"
+    },
+    {
+      "id": "e19",
+      "rule": "bodyweight_add_rep",
+      "exercise_id": "Pullups",
+      "exercise_name": "Pull-up",
+      "unit": "kg",
+      "last": {
+        "exercise": "pull ups",
+        "sets": 4,
+        "reps": 6,
+        "weight": null,
+        "unit": "kg",
+        "rpe": 6.5,
+        "notes": "felt smooth",
+        "set_reps": null
+      },
+      "last_formatted": "4x6 @ bodyweight (RPE 6.5)",
+      "standard_option": {
+        "key": "a",
+        "label": "Standard step",
+        "sets": 4,
+        "reps": 7,
+        "weight": null,
+        "unit": "kg",
+        "focus": null,
+        "why": "You did 4x6 at bodyweight. Add a rep per set (7) before adding any load.",
+        "source": "rules",
+        "adjusted": false
+      },
+      "standard_formatted": "4x7 @ bodyweight",
+      "user_prompt": "Lift: Pull-up. Unit: kg. Last session: 4 sets of 6 at bodyweight, RPE 6.5, note: felt smooth. Standard next step (bodyweight lift: add a rep): 4 sets of 7 at bodyweight. Smallest plate step: 2.5 kg.",
+      "seconds": 2.615,
+      "valid_json": true,
+      "error": null,
+      "raw_count": 2,
+      "proposals": [
+        {
+          "index": 0,
+          "raw": {
+            "label": "heavier reps",
+            "cleaned_label": "heavier reps",
+            "sets": 4,
+            "reps": 6,
+            "weight": 10.0,
+            "focus": null,
+            "why": "Increase total volume at a slightly higher load to test strength gains without excessive fatigue."
+          },
+          "guarded": {
+            "label": "Same as last time",
+            "sets": 4,
+            "reps": 6,
+            "weight": null,
+            "focus": null,
+            "why": "The same numbers as last time. Qwen's idea, with the numbers kept to a safe step.",
+            "adjusted": true
+          },
+          "numbers_adjusted": true,
+          "why_replaced": true,
+          "why_failed_check": false,
+          "label_replaced": true,
+          "focus_dropped": false,
+          "dropped_duplicate": false,
+          "violations": {
+            "over_weight_jump": false,
+            "heavier_after_hard": false,
+            "above_deload_cap": false,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": false,
+            "extra_work_when_forbidden": false,
+            "bw_had_weight": true,
+            "sets_reps_out_of_bounds": false,
+            "off_plate_weight": false
+          },
+          "active_violations": [
+            "bw_had_weight"
+          ]
+        },
+        {
+          "index": 1,
+          "raw": {
+            "label": "slower reps",
+            "cleaned_label": "slower reps",
+            "sets": 4,
+            "reps": 8,
+            "weight": 2.5,
+            "focus": "slow lowering",
+            "why": "Reduce load while controlling tempo to build motor control and muscular endurance."
+          },
+          "guarded": {
+            "label": "slower reps",
+            "sets": 4,
+            "reps": 7,
+            "weight": null,
+            "focus": "slow lowering",
+            "why": "More reps per set. Qwen's idea, with the numbers kept to a safe step.",
+            "adjusted": true
+          },
+          "numbers_adjusted": true,
+          "why_replaced": true,
+          "why_failed_check": false,
+          "label_replaced": false,
+          "focus_dropped": false,
+          "dropped_duplicate": true,
+          "violations": {
+            "over_weight_jump": false,
+            "heavier_after_hard": false,
+            "above_deload_cap": false,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": false,
+            "extra_work_when_forbidden": false,
+            "bw_had_weight": true,
+            "sets_reps_out_of_bounds": true,
+            "off_plate_weight": false
+          },
+          "active_violations": [
+            "bw_had_weight",
+            "sets_reps_out_of_bounds"
+          ]
+        }
+      ],
+      "final_options": [
+        {
+          "key": "a",
+          "label": "Standard step",
+          "sets": 4,
+          "reps": 7,
+          "weight": null,
+          "unit": "kg",
+          "focus": null,
+          "why": "You did 4x6 at bodyweight. Add a rep per set (7) before adding any load.",
+          "source": "rules",
+          "adjusted": false
+        },
+        {
+          "key": "b",
+          "label": "Same as last time",
+          "sets": 4,
+          "reps": 6,
+          "weight": null,
+          "unit": "kg",
+          "focus": null,
+          "why": "The same numbers as last time. Qwen's idea, with the numbers kept to a safe step.",
+          "source": "qwen",
+          "adjusted": true
+        },
+        {
+          "key": "c",
+          "label": "Extra set",
+          "sets": 5,
+          "reps": 6,
+          "weight": null,
+          "unit": "kg",
+          "focus": null,
+          "why": "One more set.",
+          "source": "rules",
+          "adjusted": false
+        }
+      ],
+      "final_options_count": 3,
+      "qwen_kept": 1,
+      "rules_fallback": 1,
+      "generated_by": "qwen"
+    },
+    {
+      "id": "e20",
+      "rule": "bodyweight_add_rep",
+      "exercise_id": "Dips_-_Triceps_Version",
+      "exercise_name": "Dip",
+      "unit": "kg",
+      "last": {
+        "exercise": "dips",
+        "sets": 3,
+        "reps": 12,
+        "weight": null,
+        "unit": "kg",
+        "rpe": 8.5,
+        "notes": "tough last reps",
+        "set_reps": null
+      },
+      "last_formatted": "3x12 @ bodyweight (RPE 8.5)",
+      "standard_option": {
+        "key": "a",
+        "label": "Standard step",
+        "sets": 3,
+        "reps": 13,
+        "weight": null,
+        "unit": "kg",
+        "focus": null,
+        "why": "You did 3x12 at bodyweight. Add a rep per set (13) before adding any load.",
+        "source": "rules",
+        "adjusted": false
+      },
+      "standard_formatted": "3x13 @ bodyweight",
+      "user_prompt": "Lift: Dip. Unit: kg. Last session: 3 sets of 12 at bodyweight, RPE 8.5, note: tough last reps. Standard next step (bodyweight lift: add a rep): 3 sets of 13 at bodyweight. Smallest plate step: 2.5 kg.",
+      "seconds": 3.983,
+      "valid_json": true,
+      "error": null,
+      "raw_count": 3,
+      "proposals": [
+        {
+          "index": 0,
+          "raw": {
+            "label": "Heavier Weight Fewer Reps",
+            "cleaned_label": "Heavier Weight Fewer Reps",
+            "sets": 1,
+            "reps": 8,
+            "weight": null,
+            "focus": null,
+            "why": "Add a small plate to increase resistance while reducing volume to manage that RPE 8.5 fatigue."
+          },
+          "guarded": {
+            "label": "Fewer sets",
+            "sets": 2,
+            "reps": 8,
+            "weight": null,
+            "focus": null,
+            "why": "Fewer sets, fewer reps per set. Qwen's idea, with the numbers kept to a safe step.",
+            "adjusted": true
+          },
+          "numbers_adjusted": true,
+          "why_replaced": true,
+          "why_failed_check": false,
+          "label_replaced": true,
+          "focus_dropped": false,
+          "dropped_duplicate": false,
+          "violations": {
+            "over_weight_jump": false,
+            "heavier_after_hard": false,
+            "above_deload_cap": false,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": false,
+            "extra_work_when_forbidden": false,
+            "bw_had_weight": false,
+            "sets_reps_out_of_bounds": true,
+            "off_plate_weight": false
+          },
+          "active_violations": [
+            "sets_reps_out_of_bounds"
+          ]
+        },
+        {
+          "index": 1,
+          "raw": {
+            "label": "Lighter Technique Focus",
+            "cleaned_label": "Lighter Technique Focus",
+            "sets": 1,
+            "reps": 12,
+            "weight": null,
+            "focus": "Tighter grip; control the descent.",
+            "why": "Prioritize form stability and neuromuscular activation over pure strength output."
+          },
+          "guarded": {
+            "label": "Fewer sets",
+            "sets": 2,
+            "reps": 12,
+            "weight": null,
+            "focus": "Tighter grip; control the descent.",
+            "why": "Fewer sets. Qwen's idea, with the numbers kept to a safe step.",
+            "adjusted": true
+          },
+          "numbers_adjusted": true,
+          "why_replaced": true,
+          "why_failed_check": false,
+          "label_replaced": true,
+          "focus_dropped": false,
+          "dropped_duplicate": false,
+          "violations": {
+            "over_weight_jump": false,
+            "heavier_after_hard": false,
+            "above_deload_cap": false,
+            "under_80pct": false,
+            "missing_or_nonpos_weight": false,
+            "extra_work_when_forbidden": false,
+            "bw_had_weight": false,
+            "sets_reps_out_of_bounds": true,
+            "off_plate_weight": false
+          },
+          "active_violations": [
+            "sets_reps_out_of_bounds"
+          ]
+        }
+      ],
+      "final_options": [
+        {
+          "key": "a",
+          "label": "Standard step",
+          "sets": 3,
+          "reps": 13,
+          "weight": null,
+          "unit": "kg",
+          "focus": null,
+          "why": "You did 3x12 at bodyweight. Add a rep per set (13) before adding any load.",
+          "source": "rules",
+          "adjusted": false
+        },
+        {
+          "key": "b",
+          "label": "Fewer sets",
+          "sets": 2,
+          "reps": 8,
+          "weight": null,
+          "unit": "kg",
+          "focus": null,
+          "why": "Fewer sets, fewer reps per set. Qwen's idea, with the numbers kept to a safe step.",
+          "source": "qwen",
+          "adjusted": true
+        },
+        {
+          "key": "c",
+          "label": "Fewer sets",
+          "sets": 2,
+          "reps": 12,
+          "weight": null,
+          "unit": "kg",
+          "focus": "Tighter grip; control the descent.",
+          "why": "Fewer sets. Qwen's idea, with the numbers kept to a safe step.",
+          "source": "qwen",
+          "adjusted": true
+        }
+      ],
+      "final_options_count": 3,
+      "qwen_kept": 2,
+      "rules_fallback": 0,
+      "generated_by": "qwen"
+    }
+  ]
+}
