@@ -1056,7 +1056,8 @@ manual.form.elements.exercise_id.addEventListener("change", (e) => {
     const own = p.choice?.decision === "declined" && p.last;
     f.sets.value = own ? p.last.sets : p.next_sets;
     f.reps.value = own ? p.last.reps : p.next_reps;
-    f.weight.value = (own ? p.last.weight : p.next_weight) ?? "";
+    const w = own ? p.last.weight : p.next_weight;
+    f.weight.value = (w == null || p.unit === unit()) ? (w ?? "") : "";
     renderSetReps(manual.form);
   } else {
     const ex = state.exercises.find((x) => x.id === id);

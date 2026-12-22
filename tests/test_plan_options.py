@@ -39,6 +39,12 @@ def test_guard_no_heavier_after_a_grind():
     assert g.weight == 80 and g.adjusted
 
 
+def test_guard_rounding_never_exceeds_cap_after_grind():
+    p = plan_for(4, 5, 62, rpe=9.5)
+    assert options.guard(opt(4, 5, 62), p).weight == 62
+    assert options.rule_alternatives(p)[0].weight == 62
+
+
 def test_guard_no_extra_reps_at_the_same_weight_after_a_grind():
     p = plan_for(3, 4, 62.5, rpe=9.5)
     g = options.guard(opt(3, 5, 62.5), p)

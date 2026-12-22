@@ -15,3 +15,4 @@ OLLAMA_URL = "http://127.0.0.1:11434"
 LLM_MODEL = "qwen3.5:2b"
 LLM_TIMEOUT = 60.0  # seconds; the first call after start-up can take ~40 s while Ollama loads the model
 WEIGHT_UNIT = "kg"  # unit the regex fallback parser assumes when none is said
+USE_LLM_EXPLANATIONS = False  # offline eval: 15/20 Qwen explanations gave wrong reasoning (19/20 passed text checks), so default to templates

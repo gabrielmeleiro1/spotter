@@ -5,8 +5,8 @@ Generative AI course project (4036GENAIY, 2026–27).
 
 ## How it works
 The browser records a set → **Whisper** (`large-v3-turbo`, local GPU or CPU) → **Qwen3.5-2B** (transcript → JSON)
-→ exercise matching against an open dataset + SQLite log → **rules planner** (safe next weight)
-→ **Qwen3.5-2B** (explains the change, and proposes two alternative next sessions) → **rule checks** on every
+→ exercise matching against an open dataset + SQLite log → **rules planner** (safe next weight + deterministic template explanation by default)
+→ **Qwen3.5-2B** (proposes two alternative next sessions) → **rule checks** on every
 proposed number → the lifter **picks one option or declines** them all.
 
 The model proposes, the rules check, the lifter decides. After each saved set the app offers up to three plan
@@ -17,9 +17,11 @@ grind; `backend/app/planner/options.py`); a trimmed option is marked "checked" a
 still fits. The pick becomes the plan; each offer and answer is stored so the app is ready to measure plan
 acceptance and follow-through in future user studies. Effort (RPE) is decided by
 rules too: a spoken RPE number wins, then an explicit word list (`"tough"` = 8.5, `"easy"` = 6.5), and the
-LLM's own guess only when neither appears (`backend/app/llm/effort.py`, chosen on the dev split). If Ollama
-is not running, a regex parser and template explanations take over automatically (and the regex parser doubles
-as the baseline in the extraction evaluation).
+LLM's own guess only when neither appears (`backend/app/llm/effort.py`, chosen on the dev split). Standard plan
+explanations default to the deterministic template (`USE_LLM_EXPLANATIONS = False` in `backend/app/config.py`)
+after the 5/20 offline explanation check, while Qwen handles voice extraction and next-session plan options
+(checked by fixed rules). If Ollama is not running, a regex parser and rule-based plan alternatives take over
+automatically (and the regex parser doubles as the baseline in the extraction evaluation).
 
 The app has three tabs:
 
@@ -47,8 +49,10 @@ Each lifter has their own log and plan. The app ships with 14 built-in core lift
   repeats the session (`backend/app/planner/rules.py`).
 - **Plan options**: pick the standard step or one of two Qwen ideas (rule-based ones when Qwen is off), or decline
   them all.
-- **Checked explanations**: a Qwen explanation that is too long, invents a number, writes a wrong weight or shows a
-  code name such as `add_weight` is replaced by a fixed template (`backend/app/llm/checks.py`).
+- **Plan explanations**: standard plan explanations default to the deterministic template (`USE_LLM_EXPLANATIONS = False`
+  in `backend/app/config.py`) after the 5/20 offline check; if LLM explanations are enabled, any Qwen text that is too long,
+  invents a number, writes a wrong weight or shows a code name such as `add_weight` is replaced by the fixed template
+  (`backend/app/llm/checks.py`).
 
 **During and after the workout**
 - **Rest timer**: starts after each saved set: 3 min for a heavy set (weighted, 5 reps or fewer), 2 min for a
@@ -229,7 +233,7 @@ Results in `eval/outputs/options_check.csv` and `eval/outputs/options_check.json
 
 ### Open work
 - Remaining extraction errors are mostly Whisper mishearing numbers (e.g. *"at fifty"* → *"and 50"*); shorthand and spoken RPE are the hardest categories.
-- Consider defaulting plan explanations to the deterministic template (or testing a stricter prompt / larger model) given the 25% rule-reasoning score from Qwen3.5-2B.
+- Standard plan explanations now default to the deterministic template (`USE_LLM_EXPLANATIONS = False` in `backend/app/config.py`) given the 5/20 (25%) rule-reasoning score from Qwen3.5-2B; testing a stricter prompt or larger model for natural-language explanations remains future work.
 
 ## Project layout
 ```

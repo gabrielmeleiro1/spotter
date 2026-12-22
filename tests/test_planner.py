@@ -34,3 +34,13 @@ def test_inside_range_adds_rep():
 def test_bodyweight_adds_rep():
     p = next_session("Pullups", [e(exercise="pull ups", reps=10, weight=None)])
     assert (p.rule, p.next_reps, p.next_weight) == ("bodyweight_add_rep", 11, None)
+
+
+def test_high_rep_rpe_9_holds_weight_and_reps():
+    p = next_session("Barbell_Squat", [e(reps=12, rpe=9)])
+    assert (p.rule, p.next_weight, p.next_reps) == ("hold_after_grind", 80, 12)
+
+
+def test_top_of_range_rpe_9_holds_weight_and_reps():
+    p = next_session("Barbell_Squat", [e(reps=8, rpe=9)])
+    assert (p.rule, p.next_weight, p.next_reps) == ("hold_after_grind", 80, 8)

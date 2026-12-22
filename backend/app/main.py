@@ -13,13 +13,13 @@ from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session, func, select
 
 from . import pipeline, stt
-from .config import FRONTEND_DIR, LLM_MODEL, WHISPER_MODEL
+from .config import FRONTEND_DIR, LLM_MODEL, USE_LLM_EXPLANATIONS, WHISPER_MODEL
 from .db.database import get_session, init_db
 from .db.models import CustomExercise, LoggedSet, PlanOfferRow, SetDetail, User, WorkoutPlan
 from .db.models import Session as WorkoutSession
 from .exercises.matcher import by_id, exercises, invalidate_cache, name_of, slug_id
 from .llm import client as llm
-from .llm.explainer import explain
+from .llm.explainer import explain, template
 from .planner import acceptance, records, workout
 from .planner import options as plan_options
 from .planner.rules import next_session
@@ -280,10 +280,13 @@ def _plan(db: Session, user_id: int, exercise_id: str, apply_choice: bool = True
         return None
     suggestion = next_session(exercise_id, history, _set_reps(db, [rows[0].id]).get(rows[0].id))
     suggestion.exercise_name = name_of(exercise_id)
-    # Cache the explanation by the plan's numbers, not by the newest row's id: SQLite reuses the id of a
-    # deleted newest row, so an id key could return the old row's explanation for a different set.
-    key = suggestion.model_dump_json(exclude={"explanation", "explained_by"})
-    suggestion.explanation, suggestion.explained_by = explain(suggestion, cache_key=key)
+    if USE_LLM_EXPLANATIONS:
+        # Cache the explanation by the plan's numbers, not by the newest row's id: SQLite reuses the id of a
+        # deleted newest row, so an id key could return the old row's explanation for a different set.
+        key = suggestion.model_dump_json(exclude={"explanation", "explained_by"})
+        suggestion.explanation, suggestion.explained_by = explain(suggestion, cache_key=key)
+    else:
+        suggestion.explanation, suggestion.explained_by = template(suggestion), "template"
     if apply_choice:
         _apply_choice(db, suggestion, user_id, rows[0].id)
     return suggestion

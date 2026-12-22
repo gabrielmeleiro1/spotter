@@ -14,7 +14,7 @@ DELOAD = 0.9  # 10% lighter after two grinds in a row
 TOP_OF_RANGE = 8
 BOTTOM_OF_RANGE = 5
 GRIND_RPE = 9.5        # at or above: near failure ("a grind"), hold the weight. Plain "hard" is 8.5, below this.
-EASY_ENOUGH_RPE = 8.5  # at or below (or no RPE given): reps to spare, weight may go up; RPE 9 only adds a rep
+EASY_ENOUGH_RPE = 8.5  # at or below (or no RPE given): reps to spare, weight may go up; RPE 9 adds a rep inside the range, or holds at/above TOP_OF_RANGE
 
 RULES = {
     "hold_after_grind": "last session was near failure: keep the weight and reps",
@@ -62,9 +62,11 @@ def next_session(exercise_id: str, history: list[SetEntry], last_set_reps: list[
     if w is None:
         return plan(last.sets, last.reps + 1, None, "bodyweight_add_rep")
 
-    # Top of the rep range with reps to spare: add one plate jump, reset to the bottom of the range.
-    if last.reps >= TOP_OF_RANGE and (rpe is None or rpe <= EASY_ENOUGH_RPE):
-        return plan(last.sets, BOTTOM_OF_RANGE, w + INCREMENT.get(unit, 2.5), "add_weight")
+    # Top of (or above) the rep range: add weight if there were reps to spare, otherwise hold weight and reps.
+    if last.reps >= TOP_OF_RANGE:
+        if rpe is None or rpe <= EASY_ENOUGH_RPE:
+            return plan(last.sets, BOTTOM_OF_RANGE, w + INCREMENT.get(unit, 2.5), "add_weight")
+        return plan(last.sets, last.reps, w, "hold_after_grind")
 
     # Otherwise: same weight, one more rep.
     return plan(last.sets, min(last.reps + 1, TOP_OF_RANGE), w, "add_rep")

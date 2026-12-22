@@ -78,3 +78,33 @@ def test_code_names_are_not_shown():
     assert not c["ok_plain_words"] and c["code_names"] == "add_rep"
     assert not checks.is_safe_to_show(c)
     assert checks.check_explanation(plan, "Reps to spare, so do one more rep next time.")["ok_plain_words"]
+
+
+def test_api_sets_defaults_to_template_when_llm_explanations_disabled(tmp_path, monkeypatch, llm):
+    from fastapi.testclient import TestClient
+    from sqlmodel import create_engine
+
+    from backend.app import main, stt
+    from backend.app.db import database
+    from backend.app.exercises import matcher
+
+    assert main.USE_LLM_EXPLANATIONS is False
+    llm["text"] = "You got all 6 reps at 60 kg, so stay there and aim for 7 reps per set."
+    eng = create_engine(f"sqlite:///{(tmp_path / 'exp.db').as_posix()}", connect_args={"check_same_thread": False})
+    monkeypatch.setattr(database, "engine", eng)
+    monkeypatch.setattr(stt, "available", lambda: False)
+    database.init_db()
+    matcher.invalidate_cache()
+    try:
+        with TestClient(main.app) as client:
+            uid = client.post("/api/users", json={"name": "Test"}).json()["id"]
+            res = client.post("/api/sets", json={
+                "user_id": uid, "exercise_id": "Barbell_Bench_Press_-_Medium_Grip",
+                "exercise_spoken": "bench", "sets": 3, "reps": 6, "weight": 60,
+            }).json()
+        assert res["plan"]["explained_by"] == "template"
+        assert res["plan"]["explanation"] == explainer.template(bench_add_rep())
+        assert llm["calls"] == 0
+    finally:
+        matcher.invalidate_cache()
+        eng.dispose()

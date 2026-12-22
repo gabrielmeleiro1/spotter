@@ -85,7 +85,8 @@ def guard(opt: PlanOption, plan: PlanSuggestion) -> PlanOption:
         top = last_w + INCREMENT.get(unit, 2.5)
         if hard:
             top = min(top, plan.next_weight if plan.next_weight is not None else last_w)
-        weight = _round_to_plate(min(max(weight, last_w * LIGHTEST), top), unit)
+        rounded = _round_to_plate(min(max(weight, last_w * LIGHTEST), top), unit)
+        weight = min(rounded, top)
         # A heavier day adds load only, not reps or sets as well; after a near-failure session the same
         # weight gets no extra reps or sets either. Only a lighter day may add a little volume.
         if weight > last_w or (hard and weight >= last_w):
